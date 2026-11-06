@@ -73,21 +73,48 @@ pip install -c configs/constraints-haoqi.txt -r outputs/logs/requirements-python
 pip install git+https://github.com/NVlabs/nvdiffrast.git@729261dc64c4241ea36efda84fbf532cc8b425b8
 ```
 
-The native rasterization and nearest-neighbor extensions still require a CUDA
-build before training. Do not treat package downloads as GPU validation.
+Build and validate native CUDA extensions inside a compute-node allocation:
+
+```bash
+srun --account=gpulab02 --partition=rtx2080ti --qos=rtx2080ti \
+  --gres=gpu:1 --cpus-per-task=4 --mem=16G --time=00:30:00 --pty bash
+cd ~/projects/AI206-3DGS-Project
+conda activate ai206-streetgs
+export CUDA_HOME="$HOME/cuda-11.7"
+export PATH="$CUDA_HOME/bin:$PATH"
+export MAX_JOBS=4
+pip install ninja
+pip install --no-build-isolation --no-deps \
+  ./third_party/street_gaussians/submodules/diff-gaussian-rasterization \
+  ./third_party/street_gaussians/submodules/simple-knn
+python tests/validate_cuda.py
+```
+
+The validation checks GPU matrix multiplication, nearest-neighbor distances,
+Gaussian rasterization and gradients, and nvdiffrast texture sampling and
+gradients. Its first nvdiffrast call compiles the CUDA plugin. It does not load
+data or train a model.
+
+Validated on 2026-11-06 on `gpu027`, using an RTX 2080 Ti, NVIDIA driver
+570.133.20, PyTorch 1.13.1+cu117 and CUDA toolkit 11.7. Both native extensions
+built successfully. All checks in `tests/validate_cuda.py`, both upstream
+rasterizer smoke tests and `pip check` passed. Logs are in
+`outputs/logs/build-cuda.log` and `outputs/logs/validate-cuda.log` on haoqi.
 
 The remote clone was transferred through a Git bundle because that account has
 no authentication for the private GitHub repository. Its `origin` points to
 GitHub, but direct fetch/push still requires remote GitHub authentication.
 
-The upstream sample-data folder provides `002.zip` and `031.zip`. Both returned
-Google Drive download-quota errors during setup on 2026-11-06. Google Drive
-connections also timed out from the cluster. No dataset has been downloaded or
+The [upstream sample-data folder](https://drive.google.com/drive/folders/1ghpE_kBwqXiWgiSWAajByjPsmj1y0l1H)
+provides `002.zip` and `031.zip`. Both returned Google Drive download-quota
+errors during setup on 2026-11-06, including a retry from the local Windows
+machine using the download-confirmation form. Google Drive connections also
+timed out from the cluster. No dataset has been downloaded, transferred or
 selected for the final experiment.
 
-The SSH target is a cluster login node. Training, preprocessing, rendering,
-evaluation and GPU tests have not been run. GPU work must use an appropriate
-compute-node allocation later.
+The SSH target is a cluster login node. GPU validation ran in a Slurm
+compute-node allocation. No dataset preprocessing, training, scene rendering or
+evaluation has been run. Future GPU work must also use a compute-node allocation.
 
 As work is added, document the upstream revision, reused code, project changes,
 environment setup, data preparation and exact commands for each reported result.
