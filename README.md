@@ -121,6 +121,12 @@ recorded in `data/waymo_sources.json`. Local downloads go under
 These files still require preprocessing; they do not include the prepared
 demo masks, depth maps or point-cloud initialization.
 
+Both raw TFRecords were downloaded locally and transferred to haoqi on
+2026-11-06. SHA256 verification passed on both machines. StreetGS's bundled
+Waymo reader parsed the first frame of each file and indexed 199 frames per
+sequence, with five cameras and five LiDAR sensors in each first frame.
+Preprocessing has not been run.
+
 The SSH target is a cluster login node. GPU validation ran in a Slurm
 compute-node allocation. No dataset preprocessing, training, scene rendering or
 evaluation has been run. Future GPU work must also use a compute-node allocation.
