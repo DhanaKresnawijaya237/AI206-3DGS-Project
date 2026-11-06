@@ -1,0 +1,36 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Local datasets; retain directory placeholders and versioned split definitions
+/data/raw/**
+!/data/raw/**/
+!/data/raw/**/.gitkeep
+/data/processed/**
+!/data/processed/**/
+!/data/processed/**/.gitkeep
+
+# Generated experiment artifacts
+/outputs/**
+!/outputs/**/
+!/outputs/**/.gitkeep
+
+# Native extension build artifacts
+build/
+dist/
+*.egg-info/
+*.so
+*.pyd
+
+# Operating system files
+.DS_Store
+Thumbs.db
