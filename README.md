@@ -109,8 +109,17 @@ The [upstream sample-data folder](https://drive.google.com/drive/folders/1ghpE_k
 provides `002.zip` and `031.zip`. Both returned Google Drive download-quota
 errors during setup on 2026-11-06, including a retry from the local Windows
 machine using the download-confirmation form. Google Drive connections also
-timed out from the cluster. No dataset has been downloaded, transferred or
-selected for the final experiment.
+timed out from the cluster. The prepared demo ZIPs remain unavailable.
+
+An alternative download route is a public, community-hosted
+[Waymo 1.4.2 mirror](https://huggingface.co/datasets/huangyuan123/waymo_open_dataset_v_1_4_2).
+It contains raw TFRecords for the exact sequences behind demos `002` and `031`,
+as identified by upstream's `script/waymo/waymo_splits/demo.txt` and
+`segment_list_train.txt`. File paths, sizes and published SHA256 hashes are
+recorded in `data/waymo_sources.json`. Local downloads go under
+`data/raw/waymo/training/`, then transfer to the same relative path on haoqi.
+These files still require preprocessing; they do not include the prepared
+demo masks, depth maps or point-cloud initialization.
 
 The SSH target is a cluster login node. GPU validation ran in a Slurm
 compute-node allocation. No dataset preprocessing, training, scene rendering or

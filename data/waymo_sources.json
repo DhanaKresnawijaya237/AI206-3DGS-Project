@@ -1,0 +1,22 @@
+{
+  "repository": "huangyuan123/waymo_open_dataset_v_1_4_2",
+  "url": "https://huggingface.co/datasets/huangyuan123/waymo_open_dataset_v_1_4_2",
+  "revision": "273573f68a31e685721b4ec326550058225abe54",
+  "format": "Raw Waymo TFRecords, not the prepared StreetGS sample ZIPs",
+  "files": [
+    {
+      "streetgs_demo": "002",
+      "source_path": "individual_files/training/individual_files_training_segment-1005081002024129653_5313_150_5333_150_with_camera_labels.tfrecord",
+      "local_path": "data/raw/waymo/training/segment-1005081002024129653_5313_150_5333_150_with_camera_labels.tfrecord",
+      "bytes": 990170672,
+      "sha256": "75db2924a37811a9cc460e24545df99fac2c6a86f198d92e8aa4d8d6a569fb55"
+    },
+    {
+      "streetgs_demo": "031",
+      "source_path": "individual_files/training/individual_files_training_segment-10588771936253546636_2300_000_2320_000_with_camera_labels.tfrecord",
+      "local_path": "data/raw/waymo/training/segment-10588771936253546636_2300_000_2320_000_with_camera_labels.tfrecord",
+      "bytes": 1077776092,
+      "sha256": "449c4d6e7aa8ad0df37a992b17be0f6f16bcff861401a58fa11a21e69ea9c9b4"
+    }
+  ]
+}
