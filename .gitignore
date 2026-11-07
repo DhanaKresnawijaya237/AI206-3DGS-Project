@@ -20,6 +20,8 @@ venv/
 !/data/processed/**/.gitkeep
 /002.zip
 /031.zip
+/result.json
+/results.json
 
 # Generated experiment artifacts
 /outputs/**

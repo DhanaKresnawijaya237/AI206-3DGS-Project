@@ -139,6 +139,34 @@ archives and their required contents were verified, the two redundant raw
 TFRecords were deleted on both Windows and haoqi on 2026-11-07. The raw source
 manifest remains available for provenance.
 
+## Paper benchmark downloads
+
+The eight benchmark scenes are validation indices `006`, `026`, `090`, `105`,
+`108`, `134`, `150` and `181`, as listed in the upstream experiment configs.
+They are separate from demos `002` and `031`.
+`data/benchmark_waymo_sources.json` records their exact sequence names, selected
+frame ranges, source revision, byte sizes and published SHA256 hashes from the
+public Waymo 1.4.2 validation mirror. The eight raw files total 7,808,593,998
+bytes. Their prepared images, masks and geometry have not been generated.
+
+To download locally and transfer to haoqi, run from this repository on Windows:
+
+```powershell
+python -u scripts/download_benchmark.py
+```
+
+Run one downloader instance at a time. It downloads two different sequences in
+parallel, resumes incomplete files, verifies each hash, then transfers each
+verified file to `data/raw/waymo/validation/` on haoqi. It checks the transferred
+hash, first-frame sequence identity and coverage of the configured frame range
+using StreetGS's reader. Files are retained locally under the same relative
+path. Progress is saved in `outputs/logs/benchmark-download.status.json`.
+
+The authors' separate [tracking predictions](https://drive.google.com/file/d/1bMDOMtZdyP3m8qY1Phb5Sr6Po-QWFIWk/view)
+are a 377 MB `result.json` file. Automated retrieval hit a Drive quota error;
+the user is downloading it manually. It has not yet been verified or transferred.
+No preprocessing or benchmark training is started by the downloader.
+
 ## Baseline experiment
 
 Run from the repository root on haoqi:

@@ -1,0 +1,95 @@
+{
+  "repository": "huangyuan123/waymo_open_dataset_v_1_4_2_val",
+  "revision": "a30ee4c3c177045b510d7060ea367e2ca2b7ccba",
+  "format": "Raw Waymo validation TFRecords for the eight StreetGS benchmark configs",
+  "files": [
+    {
+      "scene": "006",
+      "filename": "segment-10448102132863604198_472_000_492_000_with_camera_labels.tfrecord",
+      "source_path": "individual_files/val/individual_files_validation_segment-10448102132863604198_472_000_492_000_with_camera_labels.tfrecord",
+      "bytes": 802933837,
+      "sha256": "8f68d5b93870ee2861b98156e35432783a566a12315a32a6cf252f7f7d6f3021",
+      "selected_frames_inclusive": [
+        0,
+        85
+      ]
+    },
+    {
+      "scene": "026",
+      "filename": "segment-12374656037744638388_1412_711_1432_711_with_camera_labels.tfrecord",
+      "source_path": "individual_files/val/individual_files_validation_segment-12374656037744638388_1412_711_1432_711_with_camera_labels.tfrecord",
+      "bytes": 1156609120,
+      "sha256": "bfb4f0dce903ace67ba5f09963d45c5ea62200bd7c6bbb627c961d9baf734cc3",
+      "selected_frames_inclusive": [
+        0,
+        100
+      ]
+    },
+    {
+      "scene": "090",
+      "filename": "segment-17612470202990834368_2800_000_2820_000_with_camera_labels.tfrecord",
+      "source_path": "individual_files/val/individual_files_validation_segment-17612470202990834368_2800_000_2820_000_with_camera_labels.tfrecord",
+      "bytes": 1084930843,
+      "sha256": "b42512b591c877206934ee357596ad98f176259b731d76f3669b8f5fc9a2941d",
+      "selected_frames_inclusive": [
+        0,
+        102
+      ]
+    },
+    {
+      "scene": "105",
+      "filename": "segment-1906113358876584689_1359_560_1379_560_with_camera_labels.tfrecord",
+      "source_path": "individual_files/val/individual_files_validation_segment-1906113358876584689_1359_560_1379_560_with_camera_labels.tfrecord",
+      "bytes": 955790099,
+      "sha256": "452f892da81bf0c1afbe82f2044c56d403b4d1742beec78682c952279da664b2",
+      "selected_frames_inclusive": [
+        20,
+        186
+      ]
+    },
+    {
+      "scene": "108",
+      "filename": "segment-2094681306939952000_2972_300_2992_300_with_camera_labels.tfrecord",
+      "source_path": "individual_files/val/individual_files_validation_segment-2094681306939952000_2972_300_2992_300_with_camera_labels.tfrecord",
+      "bytes": 806158166,
+      "sha256": "42ec430dde81fff063309d9c7ada58254772085c99adaeb6e6e1b849cb24cadf",
+      "selected_frames_inclusive": [
+        20,
+        115
+      ]
+    },
+    {
+      "scene": "134",
+      "filename": "segment-4246537812751004276_1560_000_1580_000_with_camera_labels.tfrecord",
+      "source_path": "individual_files/val/individual_files_validation_segment-4246537812751004276_1560_000_1580_000_with_camera_labels.tfrecord",
+      "bytes": 1019396070,
+      "sha256": "a2a7e315e0bbf39a6943ed48b3c0955e959f2cfb91f1a0b350d24873c0337f97",
+      "selected_frames_inclusive": [
+        106,
+        198
+      ]
+    },
+    {
+      "scene": "150",
+      "filename": "segment-5372281728627437618_2005_000_2025_000_with_camera_labels.tfrecord",
+      "source_path": "individual_files/val/individual_files_validation_segment-5372281728627437618_2005_000_2025_000_with_camera_labels.tfrecord",
+      "bytes": 958491103,
+      "sha256": "07a7e5e495d9f0d207d00ed695755da9a59e87468bdbd3cd1a21f0b2680be1c1",
+      "selected_frames_inclusive": [
+        96,
+        197
+      ]
+    },
+    {
+      "scene": "181",
+      "filename": "segment-8398516118967750070_3958_000_3978_000_with_camera_labels.tfrecord",
+      "source_path": "individual_files/val/individual_files_validation_segment-8398516118967750070_3958_000_3978_000_with_camera_labels.tfrecord",
+      "bytes": 1024284760,
+      "sha256": "148e5d8220d559d855df75693acc52f3f1db82ed03f1cf73cfee8477c0803b7e",
+      "selected_frames_inclusive": [
+        0,
+        160
+      ]
+    }
+  ]
+}
