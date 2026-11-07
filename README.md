@@ -148,6 +148,8 @@ They are separate from demos `002` and `031`.
 frame ranges, source revision, byte sizes and published SHA256 hashes from the
 public Waymo 1.4.2 validation mirror. The eight raw files total 7,808,593,998
 bytes. Their prepared images, masks and geometry have not been generated.
+All eight downloads and transfers completed on 2026-11-07. Local and server
+SHA256 checks passed, along with sequence identity and frame-range validation.
 
 To download locally and transfer to haoqi, run from this repository on Windows:
 
