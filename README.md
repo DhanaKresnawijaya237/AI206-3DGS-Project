@@ -147,7 +147,8 @@ They are separate from demos `002` and `031`.
 `data/benchmark_waymo_sources.json` records their exact sequence names, selected
 frame ranges, source revision, byte sizes and published SHA256 hashes from the
 public Waymo 1.4.2 validation mirror. The eight raw files total 7,808,593,998
-bytes. Their prepared images, masks and geometry have not been generated.
+bytes. Their prepared images, masks and geometry were generated and validated
+by the preprocessing job described below.
 All eight downloads and transfers completed on 2026-11-07. Local and server
 SHA256 checks passed, along with sequence identity and frame-range validation.
 
@@ -198,7 +199,11 @@ sbatch scripts/preprocess_benchmark.sbatch
 cat outputs/logs/benchmark-preprocessing/status
 ```
 
-Job `96954` was submitted on 2026-11-07. Stage markers and per-scene logs are
+Job `96954` completed successfully on 2026-11-08 at 00:48:10 after 3h 46m 17s.
+All eight scenes passed validation, covering 7,875 camera images. Processed data
+occupies about 48 GB on haoqi. The completion summary is saved locally and on
+haoqi as `outputs/metrics/benchmark_preprocessing.json`. No training was run.
+Stage markers and per-scene logs are
 under `outputs/logs/benchmark-preprocessing/`; the Slurm log is
 `outputs/logs/streetgs-preprocess-96954.log`. Outputs go under
 `data/processed/waymo/validation/{scene}` and geometry under
