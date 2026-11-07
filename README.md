@@ -242,6 +242,11 @@ tmux attach -t ai206-benchmark
 ```
 
 The remote tmux controller and Slurm jobs continue when the laptop is off.
+The current controller started on 2026-11-08 in session `ai206-benchmark`.
+Pilot job `96979` passed its 100 iterations, 21 held-out renders and metric
+checks. The CUDA extensions were rebuilt and passed forward/backward tests on
+the L40. Full jobs `96981` and `96980` started at iteration zero, processing
+scenes `006,090,108,150` and `026,105,134,181` respectively.
 Controller, per-scene status files, training logs and TensorBoard events are in
 `outputs/logs/benchmark-training/`. Each scene is rendered and evaluated after
 training, saving its metrics in `outputs/metrics/waymo_val_{scene}.json` and
