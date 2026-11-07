@@ -1,0 +1,17 @@
+parent_cfg: third_party/street_gaussians/configs/example/waymo_train_002.yaml
+source_path: data/processed/waymo/002
+model_path: outputs/checkpoints/waymo_002
+record_dir: outputs/logs/waymo_002_tensorboard
+exp_name: waymo_002
+# Preserve the GPU assigned by Slurm instead of overriding CUDA_VISIBLE_DEVICES.
+gpus: [-1]
+to_cuda: false
+data:
+  cameras: [0]
+  split_train: -1
+  split_test: 10
+train:
+  iterations: 30000
+  test_iterations: [7000, 30000]
+  save_iterations: [7000, 30000]
+  checkpoint_iterations: [7000, 30000]

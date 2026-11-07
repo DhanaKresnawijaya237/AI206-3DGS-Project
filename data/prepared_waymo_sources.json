@@ -1,0 +1,27 @@
+{
+  "format": "Official prepared StreetGS Waymo demo scenes",
+  "archives": [
+    {
+      "filename": "002.zip",
+      "bytes": 3876831079,
+      "sha256": "a5c0c24da1165b60c5ff96e13180b9961bc924dc13ddfa1d006dbb84a834a396",
+      "source_url": "https://drive.google.com/file/d/1ljFCHVrAXIKDOAFP8t7FxggzQo31FaIc/view",
+      "scene": "002",
+      "frames": 199,
+      "images": 995,
+      "local_archive": "002.zip",
+      "remote_scene": "data/processed/waymo/002"
+    },
+    {
+      "filename": "031.zip",
+      "bytes": 4420105920,
+      "sha256": "b71421f439e9d1d4c96e48f8d5eef468011bbd41b4f35cbde9c5c7df586480ee",
+      "source_url": "https://drive.google.com/file/d/1173dlPMlKsm9rpoNVFLfAJoFpNQ3Z-nH/view",
+      "scene": "031",
+      "frames": 199,
+      "images": 995,
+      "local_archive": "031.zip",
+      "remote_scene": "data/processed/waymo/031"
+    }
+  ]
+}

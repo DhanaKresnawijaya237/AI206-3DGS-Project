@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Reuse the existing CPU build without changing the project's Python environment.
+binary="$HOME/miniconda3/envs/gaussian_grouping/bin/colmap"
+command="$1"
+shift
+case "$command" in
+  feature_extractor)
+    exec "$binary" "$command" --SiftExtraction.use_gpu 0 \
+      --SiftExtraction.num_threads "${SLURM_CPUS_PER_TASK:-4}" "$@" ;;
+  exhaustive_matcher)
+    exec "$binary" "$command" --SiftMatching.use_gpu 0 \
+      --SiftMatching.num_threads "${SLURM_CPUS_PER_TASK:-4}" "$@" ;;
+  *) exec "$binary" "$command" "$@" ;;
+esac

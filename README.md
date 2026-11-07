@@ -1,8 +1,8 @@
 # AI206 - 3DGS Project
 
 Course project for dynamic driving-scene reconstruction with Street Gaussians
-(Street-GS). Project code is not implemented yet; upstream source is pinned as a
-Git submodule.
+(Street-GS). Upstream source is pinned as a Git submodule, with project configs,
+a fixed held-out split and a Slurm training/evaluation pipeline.
 
 ## Layout
 
@@ -41,9 +41,12 @@ deliverables.
 - Analyze moving-vehicle artifacts, floaters and distant regions.
 
 The course brief identifies `zju3dv/street_gaussians` as the upstream project.
-It is included unchanged at commit `c343613afadcb0006b1dfd1ffa8597132f662d26`
+It is pinned at commit `c343613afadcb0006b1dfd1ffa8597132f662d26`
 under `third_party/street_gaussians/`, with its original license. Initialize it
 after cloning with `git submodule update --init --recursive`.
+The baseline launcher applies `patches/streetgs-heldout-init.patch` to exclude
+held-out RGB frames from LiDAR point-cloud coloring during initialization.
+This produces an expected local modification inside the submodule.
 
 ## Remote setup
 
@@ -101,15 +104,25 @@ built successfully. All checks in `tests/validate_cuda.py`, both upstream
 rasterizer smoke tests and `pip check` passed. Logs are in
 `outputs/logs/build-cuda.log` and `outputs/logs/validate-cuda.log` on haoqi.
 
+The full scene pipeline uses `titanrtx01` and a TITAN RTX. Open3D cannot load on
+the RTX 2080 Ti virtual machines because those VMs hide required CPU instruction
+features. Open3D imports and all CUDA validation checks passed on `titanrtx01`.
+COLMAP 3.8 is reused from the existing `gaussian_grouping` environment through
+`scripts/colmap`, which selects CPU feature extraction and matching.
+
 The remote clone was transferred through a Git bundle because that account has
 no authentication for the private GitHub repository. Its `origin` points to
 GitHub, but direct fetch/push still requires remote GitHub authentication.
 
 The [upstream sample-data folder](https://drive.google.com/drive/folders/1ghpE_kBwqXiWgiSWAajByjPsmj1y0l1H)
-provides `002.zip` and `031.zip`. Both returned Google Drive download-quota
-errors during setup on 2026-11-06, including a retry from the local Windows
-machine using the download-confirmation form. Google Drive connections also
-timed out from the cluster. The prepared demo ZIPs remain unavailable.
+provides `002.zip` and `031.zip`. The user downloaded both, and they were
+transferred to haoqi and extracted into `data/processed/waymo/` on 2026-11-07.
+Both archives passed local/remote SHA256 verification and extraction CRC checks.
+Each scene has 199 frames from five cameras, plus LiDAR points, tracks, camera
+calibration, poses, sky masks and depth maps. File hashes and source links are
+in `data/prepared_waymo_sources.json`. Original local ZIPs are retained and
+ignored by Git. GroundingDINO and SAM preprocessing are not needed for these
+prepared scenes. COLMAP geometry is prepared when the baseline first loads.
 
 An alternative download route is a public, community-hosted
 [Waymo 1.4.2 mirror](https://huggingface.co/datasets/huangyuan123/waymo_open_dataset_v_1_4_2).
@@ -121,15 +134,40 @@ recorded in `data/waymo_sources.json`. Local downloads go under
 These files still require preprocessing; they do not include the prepared
 demo masks, depth maps or point-cloud initialization.
 
-Both raw TFRecords were downloaded locally and transferred to haoqi on
-2026-11-06. SHA256 verification passed on both machines. StreetGS's bundled
-Waymo reader parsed the first frame of each file and indexed 199 frames per
-sequence, with five cameras and five LiDAR sensors in each first frame.
-Preprocessing has not been run.
+The raw TFRecords were used as a fallback on 2026-11-06. After the prepared
+archives and their required contents were verified, the two redundant raw
+TFRecords were deleted on both Windows and haoqi on 2026-11-07. The raw source
+manifest remains available for provenance.
 
-The SSH target is a cluster login node. GPU validation ran in a Slurm
-compute-node allocation. No dataset preprocessing, training, scene rendering or
-evaluation has been run. Future GPU work must also use a compute-node allocation.
+## Baseline experiment
+
+Run from the repository root on haoqi:
+
+```bash
+sbatch scripts/run_baseline.sbatch
+```
+
+The launcher uses the `titan` partition/QoS on `titanrtx01`, with one GPU, eight
+CPU cores and 64 GB RAM. It validates CUDA, prepares COLMAP geometry, runs a
+100-iteration pilot, then resumes toward 30,000 iterations, renders held-out
+views and computes PSNR, SSIM, LPIPS and rendering FPS. It stops if any stage
+fails. CPU COLMAP preparation can be slower than GPU feature matching.
+
+`configs/waymo_002.yaml` selects scene `002`, frames 98 through 198 inclusive,
+and the front camera. Every tenth relative frame starting at index 10 is held
+out, giving 91 training frames and 10 test frames. The exact absolute frame IDs
+are recorded in `data/splits/waymo_002.json`. Held-out images are excluded from
+COLMAP feature extraction and initial LiDAR point coloring. The upstream camera
+loader resizes these views to 1600 x 1066 pixels. This is a course baseline, not
+a claim of reproducing the paper's reported numbers.
+
+Current baseline submission: job `96942`. Status is in
+`outputs/logs/baseline.status`; stage logs use the `waymo_002_` prefix. Models
+and renders are saved under `outputs/checkpoints/waymo_002/`; the final metric
+summary will be `outputs/metrics/waymo_002.json` after evaluation succeeds.
+Rendering FPS uses upstream's synchronized per-view timing and excludes the
+first view as warm-up. Training elapsed time records the resumed full-run
+command and excludes the initial geometry/pilot stage.
 
 As work is added, document the upstream revision, reused code, project changes,
 environment setup, data preparation and exact commands for each reported result.
