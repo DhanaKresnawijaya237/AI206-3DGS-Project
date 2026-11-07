@@ -1,12 +1,8 @@
 --- a/lib/utils/waymo_utils.py
 +++ b/lib/utils/waymo_utils.py
-@@ -471,6 +471,9 @@
-         pts2d_dict = np.load(pointcloud_path, allow_pickle=True)['camera_projection'].item()
- 
+@@ -473,2 +473,5 @@
          for i, frame in tqdm(enumerate(range(start_frame, end_frame+1))):
 +            # Held-out RGB must not color the initial LiDAR Gaussians.
 +            if i not in train_frames:
 +                continue
              idxs = list(range(i * num_cameras, (i+1) * num_cameras))
-             cams_frame = [cams[idx] for idx in idxs]
-             image_filenames_frame = [image_filenames[idx] for idx in idxs]
