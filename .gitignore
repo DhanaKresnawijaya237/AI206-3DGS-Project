@@ -22,6 +22,7 @@ venv/
 /031.zip
 /result.json
 /results.json
+/*.crdownload
 
 # Generated experiment artifacts
 /outputs/**
