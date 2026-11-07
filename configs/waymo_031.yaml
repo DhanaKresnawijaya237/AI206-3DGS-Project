@@ -1,0 +1,16 @@
+parent_cfg: third_party/street_gaussians/configs/example/waymo_train_031.yaml
+source_path: data/processed/waymo/031
+model_path: outputs/checkpoints/waymo_031
+record_dir: outputs/logs/waymo_031_tensorboard
+exp_name: waymo_031
+gpus: [-1]
+to_cuda: false
+data:
+  cameras: [0]
+  split_train: -1
+  split_test: 10
+train:
+  iterations: 30000
+  test_iterations: [7000, 30000]
+  save_iterations: [7000, 30000]
+  checkpoint_iterations: [7000, 30000]

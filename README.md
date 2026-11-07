@@ -145,6 +145,8 @@ Run from the repository root on haoqi:
 
 ```bash
 sbatch scripts/run_baseline.sbatch
+# Run the other prepared scene:
+sbatch --job-name=streetgs-031 scripts/run_baseline.sbatch 031
 ```
 
 The launcher uses the `titan` partition/QoS on `titanrtx01`, with one GPU, eight
@@ -161,10 +163,17 @@ COLMAP feature extraction and initial LiDAR point coloring. The upstream camera
 loader resizes these views to 1600 x 1066 pixels. This is a course baseline, not
 a claim of reproducing the paper's reported numbers.
 
-Current baseline submission: job `96942`. Status is in
-`outputs/logs/baseline.status`; stage logs use the `waymo_002_` prefix. Models
-and renders are saved under `outputs/checkpoints/waymo_002/`; the final metric
-summary will be `outputs/metrics/waymo_002.json` after evaluation succeeds.
+Scene `002` completed in job `96942`; its final metric summary is
+`outputs/metrics/waymo_002.json`. Scene `031` is submitted as job `96951` using
+`configs/waymo_031.yaml`, which preserves its upstream scene-specific model and
+optimization settings. It uses frames 0 through 198 and the same front-camera,
+every-tenth-frame holdout rule, giving 180 training frames and 19 test frames.
+Its split is recorded in `data/splits/waymo_031.json`.
+
+The current run's status is in `outputs/logs/baseline.status`. Stage logs use
+the `waymo_002_` or `waymo_031_` prefix; new Slurm logs use the job name and ID.
+Models and renders are saved under `outputs/checkpoints/waymo_<scene>/`; metric
+summaries are saved as `outputs/metrics/waymo_<scene>.json` after evaluation.
 Rendering FPS uses upstream's synchronized per-view timing and excludes the
 first view as warm-up. Training elapsed time records the resumed full-run
 command and excludes the initial geometry/pilot stage.
