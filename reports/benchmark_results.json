@@ -1,0 +1,163 @@
+{
+  "scenes": [
+    {
+      "SSIM": 0.958541750907898,
+      "PSNR": 35.50436782836914,
+      "LPIPS": 0.05999477207660675,
+      "scene": "006",
+      "phase": "full",
+      "iterations": 30000,
+      "train_frames": 65,
+      "test_frames": 21,
+      "render_mean_ms": 26.90953016281128,
+      "render_fps": 37.16155555112555,
+      "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+      "train_elapsed_seconds": 2934,
+      "gpu": "NVIDIA L40",
+      "job_id": "96981"
+    },
+    {
+      "SSIM": 0.9187303185462952,
+      "PSNR": 31.891645431518555,
+      "LPIPS": 0.08529844135046005,
+      "scene": "026",
+      "phase": "full",
+      "iterations": 30000,
+      "train_frames": 76,
+      "test_frames": 25,
+      "render_mean_ms": 15.81522822380066,
+      "render_fps": 63.23019724085167,
+      "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+      "train_elapsed_seconds": 2430,
+      "gpu": "NVIDIA L40",
+      "job_id": "96980"
+    },
+    {
+      "SSIM": 0.9266412258148193,
+      "PSNR": 31.863252639770508,
+      "LPIPS": 0.08940549939870834,
+      "scene": "090",
+      "phase": "full",
+      "iterations": 30000,
+      "train_frames": 78,
+      "test_frames": 25,
+      "render_mean_ms": 12.565165758132935,
+      "render_fps": 79.58510211874759,
+      "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+      "train_elapsed_seconds": 2418,
+      "gpu": "NVIDIA L40",
+      "job_id": "96981"
+    },
+    {
+      "SSIM": 0.9578999876976013,
+      "PSNR": 36.724788665771484,
+      "LPIPS": 0.0645354688167572,
+      "scene": "105",
+      "phase": "full",
+      "iterations": 30000,
+      "train_frames": 126,
+      "test_frames": 41,
+      "render_mean_ms": 18.407559394836426,
+      "render_fps": 54.32550717617208,
+      "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+      "train_elapsed_seconds": 2528,
+      "gpu": "NVIDIA L40",
+      "job_id": "96980"
+    },
+    {
+      "SSIM": 0.9586278796195984,
+      "PSNR": 36.87649154663086,
+      "LPIPS": 0.0497470460832119,
+      "scene": "108",
+      "phase": "full",
+      "iterations": 30000,
+      "train_frames": 73,
+      "test_frames": 23,
+      "render_mean_ms": 26.044357906688344,
+      "render_fps": 38.396032015179536,
+      "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+      "train_elapsed_seconds": 2755,
+      "gpu": "NVIDIA L40",
+      "job_id": "96981"
+    },
+    {
+      "SSIM": 0.8955627083778381,
+      "PSNR": 33.67012405395508,
+      "LPIPS": 0.15445281565189362,
+      "scene": "134",
+      "phase": "full",
+      "iterations": 30000,
+      "train_frames": 70,
+      "test_frames": 23,
+      "render_mean_ms": 20.216291601007637,
+      "render_fps": 49.46505619013515,
+      "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+      "train_elapsed_seconds": 2434,
+      "gpu": "NVIDIA L40",
+      "job_id": "96980"
+    },
+    {
+      "SSIM": 0.9392637014389038,
+      "PSNR": 33.569175720214844,
+      "LPIPS": 0.07274290174245834,
+      "scene": "150",
+      "phase": "full",
+      "iterations": 30000,
+      "train_frames": 77,
+      "test_frames": 25,
+      "render_mean_ms": 27.067333459854126,
+      "render_fps": 36.94490266221405,
+      "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+      "train_elapsed_seconds": 2931,
+      "gpu": "NVIDIA L40",
+      "job_id": "96981"
+    },
+    {
+      "SSIM": 0.9562593698501587,
+      "PSNR": 38.2480354309082,
+      "LPIPS": 0.04328656941652298,
+      "scene": "181",
+      "phase": "full",
+      "iterations": 30000,
+      "train_frames": 121,
+      "test_frames": 40,
+      "render_mean_ms": 18.59762729742588,
+      "render_fps": 53.770300049964504,
+      "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+      "train_elapsed_seconds": 2434,
+      "gpu": "NVIDIA L40",
+      "job_id": "96980"
+    }
+  ],
+  "scene_mean": {
+    "PSNR": 34.793485164642334,
+    "SSIM": 0.9389408677816391,
+    "LPIPS": 0.0774329393170774,
+    "render_fps": 51.609831625548765
+  },
+  "validation": {
+    "final_checkpoints": 8,
+    "held_out_render_pairs": 223,
+    "per_view_metric_counts_checked": true,
+    "visual_artifact_review_completed": false
+  },
+  "upstream_commit": "c343613afadcb0006b1dfd1ffa8597132f662d26",
+  "dataset_manifest": "data/benchmark_waymo_sources.json",
+  "split_directory": "data/splits",
+  "jobs": [
+    {
+      "job_id": 96980,
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "02:51:33",
+      "finished": "2026-11-08T04:06:18+08:00"
+    },
+    {
+      "job_id": 96981,
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "03:09:37",
+      "finished": "2026-11-08T04:24:22+08:00"
+    }
+  ]
+}

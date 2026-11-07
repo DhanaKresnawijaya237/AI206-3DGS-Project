@@ -247,6 +247,14 @@ Pilot job `96979` passed its 100 iterations, 21 held-out renders and metric
 checks. The CUDA extensions were rebuilt and passed forward/backward tests on
 the L40. Full jobs `96981` and `96980` started at iteration zero, processing
 scenes `006,090,108,150` and `026,105,134,181` respectively.
+Both full jobs completed with exit code zero on 2026-11-08; the last finished
+at 04:24:22, after 3h 9m 37s of parallel full-run processing. All eight final
+checkpoints and 223 held-out render/ground-truth pairs were verified, along
+with the per-view metric counts. The unweighted scene means are PSNR 34.7935,
+SSIM 0.93894, LPIPS 0.07743 and 51.61 rendering FPS on L40 hardware.
+`reports/benchmark_results.json` archives the per-scene results, aggregation,
+job completion records and verification scope. Visual artifact review remains
+outstanding.
 Controller, per-scene status files, training logs and TensorBoard events are in
 `outputs/logs/benchmark-training/`. Each scene is rendered and evaluated after
 training, saving its metrics in `outputs/metrics/waymo_val_{scene}.json` and
