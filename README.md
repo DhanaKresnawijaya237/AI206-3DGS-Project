@@ -172,6 +172,42 @@ Local and server hashes match. Server validation confirmed predictions for all
 eight benchmark sequences and every selected frame.
 No preprocessing or benchmark training is started by the downloader.
 
+## Benchmark preprocessing
+
+`scripts/preprocess_benchmark.sbatch` follows the upstream validation-scene
+pipeline: the original converter with `val_dynamic.txt`, `segment_list_val.txt`
+and the authors' tracking predictions, then LiDAR depth and GroundingDINO
+Swin-B/SAM ViT-H sky masks with the upstream default thresholds. All frames and
+five cameras are converted. It also prepares COLMAP geometry and initial point
+clouds through the upstream data parser, using each experiment config's frame
+range, front camera and every-fourth-frame holdout. It runs no optimization.
+
+The job uses an NVIDIA L40 with 48 GB VRAM on `l40gpu001`, eight CPU cores and
+64 GB RAM. The 48 GB RTX 8000 node failed Slurm's hostname lookup. Model source
+revisions and verified checkpoint hashes are in `data/preprocessing_models.json`.
+The existing SAM checkpoint and cached BERT model are reused; GroundingDINO is
+pinned as a second Git submodule and built for CUDA 11.7 with forward-compatible
+PTX for the L40. Additional Python dependencies are pinned in
+`configs/requirements-preprocessing.txt`. The existing held-out initialization
+patch is retained. COLMAP feature extraction and matching use the CPU wrapper.
+
+Launch from the repository root on haoqi:
+
+```bash
+sbatch scripts/preprocess_benchmark.sbatch
+cat outputs/logs/benchmark-preprocessing/status
+```
+
+Job `96954` was submitted on 2026-11-07. Stage markers and per-scene logs are
+under `outputs/logs/benchmark-preprocessing/`; the Slurm log is
+`outputs/logs/streetgs-preprocess-96954.log`. Outputs go under
+`data/processed/waymo/validation/{scene}` and geometry under
+`outputs/checkpoints/waymo_val_{scene}`. The validator checks camera/frame
+coverage, calibration, predicted tracks, sampled masks/depth/point clouds, and
+geometry before marking a scene complete. Completed conversion/depth/mask
+stages can be resumed by submitting the same script after a failure. Run only
+one instance at a time. Raw inputs are retained until preprocessing is verified.
+
 ## Baseline experiment
 
 Run from the repository root on haoqi:

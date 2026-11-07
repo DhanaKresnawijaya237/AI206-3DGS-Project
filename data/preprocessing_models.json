@@ -1,0 +1,26 @@
+{
+  "groundingdino": {
+    "implementation": "https://github.com/IDEA-Research/GroundingDINO",
+    "commit": "856dde20aee659246248e20734ef9ba5214f5e44",
+    "checkpoint_url": "https://huggingface.co/ShilongLiu/GroundingDINO/resolve/a94c9b567a2a374598f05c584e96798a170c56fb/groundingdino_swinb_cogcoor.pth",
+    "download_endpoint": "https://hf-mirror.com",
+    "bytes": 938057991,
+    "sha256": "46270f7a822e6906b655b729c90613e48929d0f2bb8b9b76fd10a856f3ac6ab7",
+    "config": "GroundingDINO_SwinB.cfg.py",
+    "box_threshold": 0.3,
+    "text_threshold": 0.25,
+    "text_prompt": "sky"
+  },
+  "sam": {
+    "checkpoint_url": "https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth",
+    "bytes": 2564550879,
+    "sha256": "a7bf3b02f3ebf1267aba913ff637d9a2d5c33d3173bb679e46d9f338c26f262e",
+    "server_source": "/lab/haoq_lab/cse12312032/gaussian-grouping/Tracking-Anything-with-DEVA/saves/sam_vit_h_4b8939.pth",
+    "project_symlink": "outputs/checkpoints/preprocessing/sam_vit_h_4b8939.pth"
+  },
+  "text_encoder": {
+    "repo": "bert-base-uncased",
+    "cached_revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+    "source": "Existing Hugging Face cache on haoqi; preprocessing runs offline"
+  }
+}

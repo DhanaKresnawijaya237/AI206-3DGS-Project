@@ -1,3 +1,6 @@
 [submodule "third_party/street_gaussians"]
 	path = third_party/street_gaussians
 	url = https://github.com/zju3dv/street_gaussians.git
+[submodule "third_party/GroundingDINO"]
+	path = third_party/GroundingDINO
+	url = https://github.com/IDEA-Research/GroundingDINO.git

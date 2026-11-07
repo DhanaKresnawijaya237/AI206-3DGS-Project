@@ -1,0 +1,7 @@
+# Install with -c configs/constraints-haoqi.txt before building GroundingDINO.
+numpy==1.23.5
+transformers==4.30.2
+addict==2.4.0
+yapf==0.40.1
+supervision==0.22.0
+pycocotools==2.0.7
