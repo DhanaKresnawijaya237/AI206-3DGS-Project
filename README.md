@@ -213,6 +213,43 @@ geometry before marking a scene complete. Completed conversion/depth/mask
 stages can be resumed by submitting the same script after a failure. Run only
 one instance at a time. Raw inputs are retained until preprocessing is verified.
 
+## Benchmark training
+
+`scripts/launch_benchmark.sh` runs a separate 100-iteration pilot with held-out
+rendering and metrics. After it passes, two Slurm jobs process all eight scenes
+on separate 48 GB L40 GPUs. Each job trains four scenes in sequence, fitting
+the account's two-job/two-GPU limit. Each full run uses its original upstream
+experiment config, with project data/output paths and Slurm's GPU assignment.
+The selected frames, front camera, tracker predictions, every-fourth-frame
+holdout and 30,000-iteration optimization settings are preserved.
+
+The pilot writes to `outputs/checkpoints/benchmark_pilot_006` and reuses the
+prepared geometry through symlinks. Full runs start independently at iteration
+zero. Checkpoints at 7,000, 15,000 and 30,000 allow a failed full run to resume;
+rerunning the controller skips completed scenes. Exact frame splits are
+versioned in `data/splits/waymo_val_*.json` and checked before each run. The
+existing held-out initialization patch remains applied. CUDA forward/backward
+checks run before the pilot, rebuilding the extensions for L40 compatibility
+only if the installed kernels do not support it.
+
+Launch once from the repository root on haoqi, inside tmux:
+
+```bash
+tmux new -s ai206-benchmark
+bash scripts/launch_benchmark.sh
+# Detach with Ctrl-b, then d. Reattach after reconnecting:
+tmux attach -t ai206-benchmark
+```
+
+The remote tmux controller and Slurm jobs continue when the laptop is off.
+Controller, per-scene status files, training logs and TensorBoard events are in
+`outputs/logs/benchmark-training/`. Each scene is rendered and evaluated after
+training, saving its metrics in `outputs/metrics/waymo_val_{scene}.json` and
+held-out views under `outputs/checkpoints/waymo_val_{scene}/test/ours_30000/`.
+`outputs/metrics/benchmark_summary.json` is written after all eight pass.
+Rendering FPS uses upstream synchronized timing with the first view excluded;
+the shared L40 host differs from the paper's hardware. No data is deleted.
+
 ## Baseline experiment
 
 Run from the repository root on haoqi:
