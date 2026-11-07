@@ -163,8 +163,11 @@ using StreetGS's reader. Files are retained locally under the same relative
 path. Progress is saved in `outputs/logs/benchmark-download.status.json`.
 
 The authors' separate [tracking predictions](https://drive.google.com/file/d/1bMDOMtZdyP3m8qY1Phb5Sr6Po-QWFIWk/view)
-are a 377 MB `result.json` file. Automated retrieval hit a Drive quota error;
-the user is downloading it manually. It has not yet been verified or transferred.
+were downloaded manually and transferred to
+`data/raw/waymo/tracking/result.json` on haoqi. The 395,642,770-byte file has
+SHA256 `8f524aa615f933a576a1f43737b10ccc4fcd2027f4bed868ff4411700bfb343b`.
+Local and server hashes match. Server validation confirmed predictions for all
+eight benchmark sequences and every selected frame.
 No preprocessing or benchmark training is started by the downloader.
 
 ## Baseline experiment
