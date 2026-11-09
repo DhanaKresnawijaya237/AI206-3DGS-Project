@@ -92,6 +92,16 @@ index 0566bfc..c9b2d48 100644
                  cam_to_worlds.append(cam2world)
                  intrinsics.append(_intrinsics[cam_id])
                  # ===! we use time indices as the timestamp for waymo dataset for simplicity
+diff --git a/third_party/tcnn_modules.py b/third_party/tcnn_modules.py
+index 742cbdd..89cddf6 100644
+--- a/third_party/tcnn_modules.py
++++ b/third_party/tcnn_modules.py
+@@ -74,4 +74,4 @@ for cc in reversed(ALL_COMPUTE_CAPABILITIES):
+-        _C = importlib.import_module(f"tinycudann_bindings._{cc}_C")
++        _C = importlib.import_module(f"tinycudann_bindings_{cc}._C")
+         if cc != system_compute_capability:
+             warnings.warn(
+                 f"tinycudann was built for lower compute capability ({cc}) than the system's ({system_compute_capability}). Performance may be suboptimal."
 diff --git a/train_emernerf.py b/train_emernerf.py
 index d90b41e..c85ed0c 100644
 --- a/train_emernerf.py

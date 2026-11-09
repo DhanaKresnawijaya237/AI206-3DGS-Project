@@ -61,8 +61,9 @@ are disabled. Predicted flow is learned through EmerNeRF's own training losses.
 `patches/emernerf-matched-comparison.patch` adds opt-in camera-time poses and
 StreetGS's uniform-width intrinsics scaling. It excludes held-out LiDAR from
 scene bounds and held-out RGB from training error-map normalization. It also
-uses exactly 30,000 updates and removes the mandatory import of the unused
-nuScenes SDK. The config and complete patch are tracked for review.
+uses exactly 30,000 updates, matches the tiny-cuda-nn v1.6 binding import,
+and removes the mandatory import of the unused nuScenes SDK. The config and
+complete patch are tracked for review.
 
 Conversion checks all 40 ground-truth images at the evaluation resolution.
 GPU preflight then checks the exact split, camera poses, intrinsics and sampled

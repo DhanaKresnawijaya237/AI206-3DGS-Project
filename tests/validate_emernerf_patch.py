@@ -22,4 +22,6 @@ assert sample.pixel_error_buffered
 assert sample.pixel_error_maps[1].sum()==0 and sample.pixel_error_maps[3].sum()==0
 assert sample.pixel_error_maps[2].sum()==4
 assert torch.isfinite(sample.pixel_error_maps).all()
+scope['update_pixel_error_maps'](sample,{'gt_rgbs':payload['rgbs'],'rgbs':payload['rgbs']},image_indices=[0,2])
+assert torch.isfinite(sample.pixel_error_maps).all() and sample.pixel_error_maps.sum()==0
 print('PASS: training-only image-error normalization and held-out exclusion')
