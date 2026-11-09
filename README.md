@@ -292,6 +292,11 @@ held-out renders within PNG quantization, and an unchanged checkpoint SHA256.
 The edited views have no matching ground truth, so changes are not evaluated
 as reconstruction PSNR. Revealed background, residual shadows/reflections and
 temporal artifacts must be assessed visually.
+Pilot job `97111` and full-clip job `97112` completed successfully. All 61
+frames and the 6.1-second video passed the checks. Selected figures and the
+video are available locally; full-resolution variant sequences remain on haoqi.
+Results and limitations are recorded in `reports/object_editing.md`, with
+machine-readable checks in `reports/object_editing_validation.json`.
 
 ## Baseline experiment
 
