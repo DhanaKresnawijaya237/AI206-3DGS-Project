@@ -1,0 +1,131 @@
+diff --git a/datasets/__init__.py b/datasets/__init__.py
+index cd79b57..02f40fc 100644
+--- a/datasets/__init__.py
++++ b/datasets/__init__.py
+@@ -1,3 +1,3 @@
+ from datasets.base import SceneDataset, SceneLidarSource, ScenePixelSource, SplitWrapper
+-from datasets.nuscenes import NuScenesDataset, NuScenesLiDARSource, NuScenesPixelSource
++# NuScenes can be imported from datasets.nuscenes when its optional SDK is installed.
+ from datasets.waymo import WaymoDataset, WaymoLiDARSource, WaymoPixelSource
+diff --git a/datasets/base/lidar_source.py b/datasets/base/lidar_source.py
+index 1469f16..2d8371f 100644
+--- a/datasets/base/lidar_source.py
++++ b/datasets/base/lidar_source.py
+@@ -117,6 +117,9 @@ class SceneLidarSource(abc.ABC):
+         logger.info("[Lidar] Computing auto AABB based on downsampled lidar points....")
+ 
+         lidar_pts = self.origins + self.directions * self.ranges
++        stride = self.data_cfg.get("exclude_test_stride", 0)
++        if stride:
++            lidar_pts = lidar_pts[(self.timesteps == 0) | (self.timesteps.remainder(stride) != 0)]
+ 
+         # downsample the lidar points by uniformly sampling a subset of them
+         lidar_pts = lidar_pts[
+diff --git a/datasets/base/pixel_source.py b/datasets/base/pixel_source.py
+index 62f524f..89776a3 100644
+--- a/datasets/base/pixel_source.py
++++ b/datasets/base/pixel_source.py
+@@ -488,7 +488,7 @@ class ScenePixelSource(abc.ABC):
+         else:
+             logger.info("Not building pixel error buffer because buffer_ratio <= 0.")
+ 
+-    def update_pixel_error_maps(self, render_results: Dict[str, Tensor]) -> None:
++    def update_pixel_error_maps(self, render_results: Dict[str, Tensor], image_indices=None) -> None:
+         """
+         Update the pixel error buffer with the given render results.
+         """
+@@ -500,7 +500,10 @@ class ScenePixelSource(abc.ABC):
+         gt_rgbs = torch.from_numpy(np.stack(gt_rgbs, axis=0))
+         pred_rgbs = torch.from_numpy(np.stack(pred_rgbs, axis=0))
+         pixel_error_maps = torch.abs(gt_rgbs - pred_rgbs).mean(dim=-1)
+-        assert pixel_error_maps.shape == self.pixel_error_maps.shape
++        if image_indices is None:
++            assert pixel_error_maps.shape == self.pixel_error_maps.shape
++        else:
++            assert len(pixel_error_maps) == len(image_indices)
+         if "dynamic_opacities" in render_results:
+             if len(render_results["dynamic_opacities"]) > 0:
+                 dynamic_opacity = render_results["dynamic_opacities"]
+@@ -508,11 +511,13 @@ class ScenePixelSource(abc.ABC):
+                 # we prioritize the dynamic objects by multiplying the error by 5
+                 pixel_error_maps[dynamic_opacity > 0.1] *= 5
+         # update the pixel error buffer
+-        self.pixel_error_maps: Tensor = pixel_error_maps.to(self.device)
+-        # normalize the pixel error buffer to [0, 1]
+-        self.pixel_error_maps = (
+-            self.pixel_error_maps - self.pixel_error_maps.min()
+-        ) / (self.pixel_error_maps.max() - self.pixel_error_maps.min())
++        pixel_error_maps = pixel_error_maps.to(self.device)
++        normalized = (pixel_error_maps - pixel_error_maps.min()) / (pixel_error_maps.max() - pixel_error_maps.min()).clamp_min(1e-8)
++        if image_indices is None:
++            self.pixel_error_maps = normalized
++        else:
++            self.pixel_error_maps.zero_()
++            self.pixel_error_maps[image_indices] = normalized
+         self.pixel_error_buffered = True
+         logger.info("Successfully updated pixel error buffer")
+ 
+diff --git a/datasets/waymo.py b/datasets/waymo.py
+index 0566bfc..c9b2d48 100644
+--- a/datasets/waymo.py
++++ b/datasets/waymo.py
+@@ -113,6 +113,9 @@ class WaymoPixelSource(ScenePixelSource):
+                 cx * self.data_cfg.load_size[1] / self.ORIGINAL_SIZE[i][1],
+                 cy * self.data_cfg.load_size[0] / self.ORIGINAL_SIZE[i][0],
+             )
++            if self.data_cfg.get("streetgs_intrinsics", False):
++                scale = self.data_cfg.load_size[1] / self.ORIGINAL_SIZE[i][1]
++                fy, cy = intrinsic[1] * scale, intrinsic[3] * scale
+             intrinsic = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
+             _intrinsics.append(intrinsic)
+ 
+@@ -149,7 +152,11 @@ class WaymoPixelSource(ScenePixelSource):
+                 cam_ids.append(cam_id)
+                 # transformation:
+                 #   (opencv_cam -> waymo_cam -> waymo_ego_vehicle) -> current_world
+-                cam2world = ego_to_world @ cam_to_egos[cam_id]
++                if self.data_cfg.get("camera_time_poses", False):
++                    camera_ego = np.loadtxt(os.path.join(self.data_path, "camera_ego_pose", f"{t:03d}_{cam_id}.txt"))
++                    cam2world = np.linalg.inv(ego_to_world_start) @ camera_ego @ cam_to_egos[cam_id]
++                else:
++                    cam2world = ego_to_world @ cam_to_egos[cam_id]
+                 cam_to_worlds.append(cam2world)
+                 intrinsics.append(_intrinsics[cam_id])
+                 # ===! we use time indices as the timestamp for waymo dataset for simplicity
+diff --git a/train_emernerf.py b/train_emernerf.py
+index d90b41e..c85ed0c 100644
+--- a/train_emernerf.py
++++ b/train_emernerf.py
+@@ -17,7 +17,7 @@ import loss
+ import utils.misc as misc
+ import wandb
+ from datasets import metrics
+-from datasets.base import SceneDataset
++from datasets.base import SceneDataset, SplitWrapper
+ from radiance_fields import DensityField, RadianceField
+ from radiance_fields.render_utils import render_rays
+ from radiance_fields.video_utils import render_pixels, save_videos
+@@ -606,7 +606,7 @@ def main(args):
+ 
+     epsilon_final = cfg.supervision.depth.line_of_sight.end_epsilon
+     epsilon_start = cfg.supervision.depth.line_of_sight.start_epsilon
+-    all_iters = np.arange(start_step, cfg.optim.num_iters + 1)
++    all_iters = np.arange(start_step + 1, cfg.optim.num_iters + 1)
+     line_of_sight_loss_decay_weight = 1.0
+ 
+     for step in metric_logger.log_every(all_iters, cfg.logging.print_freq):
+@@ -896,12 +896,12 @@ def main(args):
+                         model=model,
+                         proposal_networks=proposal_networks,
+                         proposal_estimator=proposal_estimator,
+-                        dataset=dataset.full_pixel_set,
++                        dataset=SplitWrapper(dataset.pixel_source, dataset.train_indices, split='cache'),
+                         compute_metrics=False,
+                         return_decomposition=True,
+                     )
+                     dataset.pixel_source.reset_downscale_factor()
+-                    dataset.pixel_source.update_pixel_error_maps(render_results)
++                    dataset.pixel_source.update_pixel_error_maps(render_results, image_indices=dataset.train_indices)
+                     maps_video = dataset.pixel_source.get_pixel_sample_weights_video()
+                     merged_list = []
+                     for i in range(len(maps_video) // dataset.pixel_source.num_cams):

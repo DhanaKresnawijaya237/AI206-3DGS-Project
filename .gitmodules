@@ -4,3 +4,6 @@
 [submodule "third_party/GroundingDINO"]
 	path = third_party/GroundingDINO
 	url = https://github.com/IDEA-Research/GroundingDINO.git
+[submodule "third_party/EmerNeRF"]
+	path = third_party/EmerNeRF
+	url = https://github.com/NVlabs/EmerNeRF.git

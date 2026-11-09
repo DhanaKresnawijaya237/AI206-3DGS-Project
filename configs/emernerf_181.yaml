@@ -1,0 +1,39 @@
+data:
+  data_root: ../../data/processed/emernerf
+  dataset: waymo
+  scene_idx: 181
+  start_timestep: 0
+  end_timestep: 160
+  ray_batch_size: 8192
+  preload_device: cuda
+  pixel_source:
+    num_cams: 1
+    load_size: [1066, 1600]
+    downscale: 1
+    test_image_stride: 4
+    load_features: false
+    camera_time_poses: true
+    streetgs_intrinsics: true
+  lidar_source:
+    exclude_test_stride: 4
+nerf:
+  model:
+    head:
+      enable_dynamic_branch: true
+      enable_shadow_head: true
+      enable_flow_branch: true
+      enable_feature_head: false
+optim:
+  num_iters: 30000
+  seed: 0
+  check_nan: true
+logging:
+  print_freq: 100
+  saveckpt_freq: 5000
+  vis_freq: 30000
+render:
+  render_full: false
+  render_low_res: false
+  render_test: false
+eval:
+  eval_lidar_flow: false

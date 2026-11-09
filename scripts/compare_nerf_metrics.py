@@ -1,0 +1,42 @@
+"""Use the same StreetGS metric implementations and ground-truth PNGs for both methods."""
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'third_party/street_gaussians'))
+from lib.utils.loss_utils import psnr, ssim
+from lib.utils.lpipsPyTorch import lpips
+
+
+def tensor(path):
+    return torch.from_numpy(np.array(Image.open(path)).copy()).float().permute(2, 0, 1).cuda()[:3] / 255
+
+
+def main():
+    split = json.loads((ROOT / 'data/splits/waymo_val_181.json').read_text())
+    reference = ROOT / 'outputs/checkpoints/waymo_val_181/test/ours_30000'
+    comparison = {}
+    with torch.no_grad():
+        for name, folder in [('StreetGS', reference), ('EmerNeRF', ROOT / 'outputs/renders/emernerf_181')]:
+            values = []
+            for frame in split['test_frames']:
+                gt = tensor(reference / f'{frame:06d}_0_gt.png')
+                rgb = tensor(folder / f'{frame:06d}_0_rgb.png')
+                row = dict(frame=frame, PSNR=float(psnr(rgb, gt).mean()), SSIM=float(ssim(rgb, gt)), LPIPS=float(lpips(rgb, gt, net_type='alex')))
+                assert all(math.isfinite(row[key]) for key in ['PSNR', 'SSIM', 'LPIPS'])
+                values.append(row)
+            timing = json.loads((ROOT / 'outputs/renders' / ('streetgs_181_matched' if name == 'StreetGS' else 'emernerf_181') / 'timing.json').read_text())
+            comparison[name] = dict(metrics={key:float(np.mean([r[key] for r in values])) for key in ['PSNR', 'SSIM', 'LPIPS']}, per_view=values, timing=timing)
+    output = ROOT / 'outputs/metrics/nerf_comparison_181.json'
+    output.write_text(json.dumps(dict(scene='181', split=split, methods=comparison), indent=2)+'\n')
+    print(json.dumps({name:result['metrics'] for name,result in comparison.items()},indent=2))
+
+
+if __name__ == '__main__':
+    main()
