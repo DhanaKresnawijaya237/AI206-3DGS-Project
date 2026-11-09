@@ -10,6 +10,10 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'third_party/street_gaussians'))
+# StreetGS initializes its config while importing the metric helpers.
+sys.argv = [sys.argv[0], '--config', str(ROOT / 'third_party/street_gaussians/configs/experiments_waymo/waymo_val_181.yaml'),
+            'source_path', str(ROOT / 'data/processed/waymo/validation/181'),
+            'model_path', str(ROOT / 'outputs/checkpoints/waymo_val_181'), 'gpus', '[-1]', 'mode', 'evaluate']
 from lib.utils.loss_utils import psnr, ssim
 from lib.utils.lpipsPyTorch import lpips
 
