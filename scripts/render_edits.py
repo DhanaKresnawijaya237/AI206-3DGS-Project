@@ -24,6 +24,20 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def write_detail(output, frame, bounds):
+    left, top, right, bottom = bounds
+    assert 0 <= left < right <= 1600 and 0 <= top < bottom <= 1066
+    panels = []
+    for name, label in [('original', 'Original'), ('removed', 'Vehicle removed'), ('moved_1m', 'Vehicle moved 1 m')]:
+        image = imageio.imread(output / name / f'{frame:06d}.png')
+        crop = image[top:bottom, left:right]
+        panel = np.full((bottom - top + 32, right - left, 3), 245, np.uint8)
+        panel[32:] = crop
+        cv2.putText(panel, label, (10, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (25, 25, 25), 1, cv2.LINE_AA)
+        panels.append(panel)
+    imageio.imwrite(output / f'detail_{frame:06d}.png', np.concatenate(panels, axis=1))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--edit-config', default='configs/editing_waymo_181.yaml')
@@ -126,6 +140,7 @@ def main():
             if writer is not None:
                 writer.close()
     assert sha256(checkpoint) == before_hash, 'Checkpoint changed during rendering'
+    write_detail(output, edit['reference_frame'], edit['detail_crop'])
     result = dict(scene=scene_id, object=target, frames=requested, checkpoint_sha256=before_hash,
                   checkpoint_unchanged=True, reference_frame=edit['reference_frame'],
                   translation_world_unit_direction=direction.cpu().tolist(), translations_m=offsets,

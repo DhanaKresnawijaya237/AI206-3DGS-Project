@@ -263,6 +263,36 @@ held-out views under `outputs/checkpoints/waymo_val_{scene}/test/ours_30000/`.
 Rendering FPS uses upstream synchronized timing with the first view excluded;
 the shared L40 host differs from the paper's hardware. No data is deleted.
 
+## Object-level editing
+
+`scripts/render_edits.py` loads the existing scene `181` checkpoint and edits
+the silver SUV `obj_001` at rendering time. It uses upstream's object exclusion
+for removal, and adds a translation to that actor's world-space centers after
+its optimized pose is composed. Other actors and the background stay in place.
+It performs no retraining or inpainting. Original checkpoint files are read only.
+
+`configs/editing_waymo_181.yaml` selects frames 44 through 104 and translations
+of 0.5 m and 1 m along the reference ego vehicle's left axis at frame 56. This
+direction is converted once to world coordinates and held fixed across the
+clip, so offsets do not accumulate or turn with the camera.
+
+From remote tmux, first run the pilot, inspect its three frames, then render
+the clip:
+
+```bash
+sbatch --wait scripts/render_edits.sbatch pilot
+sbatch --wait scripts/render_edits.sbatch clip
+```
+
+Results are under `outputs/renders/editing/waymo_181/{pilot,clip}/`: four
+full-resolution variants, selected comparison PNGs, a 10 FPS comparison video
+for the full clip, and `validation.json`. Checks cover target-only translation,
+excluded Gaussian counts, zero-offset restoration, agreement with saved
+held-out renders within PNG quantization, and an unchanged checkpoint SHA256.
+The edited views have no matching ground truth, so changes are not evaluated
+as reconstruction PSNR. Revealed background, residual shadows/reflections and
+temporal artifacts must be assessed visually.
+
 ## Baseline experiment
 
 Run from the repository root on haoqi:
