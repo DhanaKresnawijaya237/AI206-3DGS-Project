@@ -87,6 +87,10 @@ The current launch uses tmux session `ai206-emernerf`. Read
 Slurm owns the allocation, so laptop shutdown and SSH disconnection do not stop
 training. Do not submit this command again while the current job is running.
 
+Launch on 2026-11-09: Slurm job `97124` passed the GPU dataset checks,
+100-update pilot, both training-only error-cache updates and a finite
+full-resolution held-out render before entering the independent full run.
+
 Final outputs are `outputs/checkpoints/ai206/emernerf_181/`,
 `outputs/renders/emernerf_181/`, and
 `outputs/metrics/nerf_comparison_181.json`. The same job re-times the existing
