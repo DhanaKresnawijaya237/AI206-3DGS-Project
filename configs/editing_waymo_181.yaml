@@ -1,0 +1,9 @@
+scene: '181'
+object: obj_001
+frames: [44, 104]
+reference_frame: 56
+pilot_frames: [44, 56, 100]
+# Fixed world direction matching the reference ego vehicle's left axis.
+reference_ego_direction: [0, 1, 0]
+translations_m: [0.5, 1.0]
+checkpoint_iteration: 30000
