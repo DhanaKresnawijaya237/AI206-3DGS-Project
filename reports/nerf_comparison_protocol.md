@@ -98,6 +98,29 @@ for a relative default config. After fixing config initialization, metrics-only
 job `97125` completed without retraining or rerendering. The validated common
 results are saved in `reports/nerf_comparison_181.json`.
 
+## Remaining benchmark scenes
+
+The same scripts now accept `--scene` with a three-digit benchmark ID. Existing
+script names retain `_181` for compatibility. `configs/emernerf_181.yaml` remains
+the common hyperparameter template; the launcher overrides only scene ID and
+the selected frame range from each recorded StreetGS split. EmerNeRF saves the
+resolved config with every pilot and full checkpoint directory.
+
+The remaining scenes are `006`, `026`, `090`, `105`, `108`, `134`, and `150`.
+Run `bash scripts/launch_emernerf_benchmark.sh` in remote tmux to start two L40
+allocations, each processing its scenes sequentially. Each scene gets matched
+conversion, validation of all held-out RGB images, a separate 100-update pilot,
+30,000 full updates, held-out rendering, same-allocation StreetGS timing and
+common metric evaluation. Offsets map relative EmerNeRF indices back to absolute
+Waymo frame IDs, including scenes starting at frames 20, 96 and 106.
+
+Scene 181's existing checkpoints and results are reused. Per-scene progress is
+in `outputs/logs/emernerf/<scene>/status`; the controller is under
+`outputs/logs/emernerf-benchmark/`. The final eight-scene arithmetic means and
+individual results are written to `outputs/metrics/nerf_benchmark_summary.json`.
+Completed scenes are skipped on a later launch. An interrupted full run with
+partial checkpoints stops for review instead of overwriting those checkpoints.
+
 Final outputs are `outputs/checkpoints/ai206/emernerf_181/`,
 `outputs/renders/emernerf_181/`, and
 `outputs/metrics/nerf_comparison_181.json`. The same job re-times the existing

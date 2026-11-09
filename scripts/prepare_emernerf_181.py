@@ -1,10 +1,12 @@
 """Adapt verified StreetGS inputs to EmerNeRF without changing their geometry."""
+import argparse
 import json
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 from simple_waymo_open_dataset_reader import WaymoDataFileReader, utils
+from nerf_scene import SCENES, scene_split
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,13 +21,16 @@ def link(source, target):
 
 
 def main():
-    source = ROOT / 'data/processed/waymo/validation/181'
-    destination = ROOT / 'data/processed/emernerf/181'
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--scene', choices=SCENES, default='181')
+    scene = parser.parse_args().scene
+    split = scene_split(scene)
+    first, last = split['selected_frames_inclusive']
+    source = ROOT / f'data/processed/waymo/validation/{scene}'
+    destination = ROOT / f'data/processed/emernerf/{scene}'
     for folder in ['images', 'sky_masks', 'dynamic_masks', 'ego_pose', 'camera_ego_pose', 'intrinsics', 'extrinsics', 'lidar']:
         (destination / folder).mkdir(parents=True, exist_ok=True)
-    split = json.loads((ROOT / 'data/splits/waymo_val_181.json').read_text())
-    assert split['selected_frames_inclusive'] == [0, 160]
-    for frame in range(161):
+    for frame in range(first, last + 1):
         for old, new in [('images', 'images'), ('sky_mask', 'sky_masks'), ('dynamic_mask', 'dynamic_masks')]:
             suffix = 'jpg' if old == 'images' else 'png'
             link(source / old / f'{frame:06d}_0.png', destination / new / f'{frame:03d}_0.{suffix}')
@@ -38,14 +43,17 @@ def main():
     np.savetxt(destination / 'extrinsics/0.txt', raw_extrinsic)
     np.testing.assert_allclose(raw_extrinsic @ opencv_to_waymo, street_extrinsic, atol=1e-12)
     manifest = json.loads((ROOT / 'data/benchmark_waymo_sources.json').read_text())
-    entry = next(e for e in manifest['files'] if e['scene'] == '181')
+    entry = next(e for e in manifest['files'] if e['scene'] == scene)
     raw = WaymoDataFileReader(str(ROOT / 'data/raw/waymo/validation' / entry['filename']))
     with np.load(source / 'pointcloud.npz', allow_pickle=True) as archive:
         existing_points = archive['pointcloud'].item()
+    converted = 0
     for frame_id, frame in enumerate(raw):
-        if frame_id > 160:
+        if frame_id < first:
+            continue
+        if frame_id > last:
             break
-        assert frame.context.name == '8398516118967750070_3958_000_3978_000'
+        assert frame.context.name == entry['filename'][len('segment-'):-len('_with_camera_labels.tfrecord')]
         rows, points = [], []
         for laser_id in range(1, 6):
             laser = utils.get(frame.lasers, laser_id)
@@ -65,15 +73,17 @@ def main():
         rows = np.concatenate(rows)
         assert np.isfinite(rows).all()
         rows.tofile(destination / 'lidar' / f'{frame_id:03d}.bin')
+        converted += 1
         if frame_id % 20 == 0:
-            print(f'Validated and converted frame {frame_id}/160, {len(rows)} rays', flush=True)
+            print(f'Validated and converted frame {frame_id}/{last}, {len(rows)} rays', flush=True)
     raw.file.close()
+    assert converted == last - first + 1
     # Match the exact PIL resizing and decoded colors used by StreetGS.
     for frame in split['test_frames']:
-        previous = ROOT / f'outputs/checkpoints/waymo_val_181/test/ours_30000/{frame:06d}_0_gt.png'
+        previous = ROOT / f'outputs/checkpoints/waymo_val_{scene}/test/ours_30000/{frame:06d}_0_gt.png'
         actual = np.array(Image.open(destination / 'images' / f'{frame:03d}_0.jpg').resize((1600, 1066), Image.Resampling.BILINEAR))
         np.testing.assert_array_equal(actual, np.array(Image.open(previous)))
-    result = dict(scene='181', frames=161, cameras=[0], resolution=[1600, 1066],
+    result = dict(scene=scene, frames=converted, cameras=[0], resolution=[1600, 1066],
                   train_frames=split['train_frames'], test_frames=split['test_frames'],
                   rgb_exact_match=True, lidar_xyz_exact_match=True,
                   camera_time_poses=True, raw_sequence=entry['filename'],
