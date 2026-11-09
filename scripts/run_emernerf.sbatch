@@ -27,7 +27,9 @@ if ! git -C third_party/EmerNeRF apply --reverse --check "$patch_file" 2>/dev/nu
   git -C third_party/EmerNeRF apply "$patch_file"
 fi
 printf 'RUNNING: native CUDA builds\n' > "$logs/status"
-python -m pip install --no-deps --no-build-isolation ./outputs/dependencies/nerfacc ./outputs/dependencies/tiny-cuda-nn/bindings/torch 2>&1 | tee "$logs/native-build.log"
+if ! python -c "import tinycudann, nerfacc; from importlib.metadata import version; assert version('tinycudann') == '1.6' and version('nerfacc') == '0.5.0'"; then
+  python -m pip install --no-deps --no-build-isolation ./outputs/dependencies/nerfacc ./outputs/dependencies/tiny-cuda-nn/bindings/torch 2>&1 | tee "$logs/native-build.log"
+fi
 python -m pip check
 python -m pip freeze > "$logs/environment.freeze.txt"
 python tests/validate_emernerf_patch.py

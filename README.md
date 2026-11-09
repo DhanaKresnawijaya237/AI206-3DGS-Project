@@ -298,6 +298,19 @@ video are available locally; full-resolution variant sequences remain on haoqi.
 Results and limitations are recorded in `reports/object_editing.md`, with
 machine-readable checks in `reports/object_editing_validation.json`.
 
+## NeRF comparison
+
+EmerNeRF is configured for the same Waymo scene 181, front-camera images,
+121/40 train/test split, 1600 x 1066 resolution, seed 0 and 30,000 updates as
+the completed StreetGS run. The launcher uses one L40, eight CPU cores and
+64 GB RAM, with a separate environment and a 100-update pilot before full
+training. It runs remotely in tmux session `ai206-emernerf` under Slurm.
+
+The input checks, environment pins, commands, timing protocol and model-specific
+differences are recorded in [the comparison protocol](reports/nerf_comparison_protocol.md).
+Progress is in `outputs/logs/emernerf/status`; common metrics will be written to
+`outputs/metrics/nerf_comparison_181.json` after training and rendering finish.
+
 ## Baseline experiment
 
 Run from the repository root on haoqi:

@@ -1,0 +1,21 @@
+# Training only. Existing StreetGS preprocessing supplies the matched data.
+# Native packages are pinned separately in reports/nerf_comparison_protocol.md.
+torch==2.0.0
+torchvision==0.15.1
+xformers==0.0.18
+numpy==1.23.5
+omegaconf==2.3.0
+torchmetrics==0.10.3
+tensorboard==2.11.0
+wandb==0.15.8
+matplotlib==3.6.1
+plotly==5.13.1
+timm==0.9.5
+scikit-image==0.20.0
+vedo==2023.5.0
+imageio
+imageio-ffmpeg
+pyquaternion
+ninja
+tqdm
+gdown

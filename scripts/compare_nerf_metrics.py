@@ -21,6 +21,8 @@ def tensor(path):
 def main():
     split = json.loads((ROOT / 'data/splits/waymo_val_181.json').read_text())
     reference = ROOT / 'outputs/checkpoints/waymo_val_181/test/ours_30000'
+    street = next(row for row in json.loads((ROOT / 'reports/benchmark_results.json').read_text())['scenes'] if row['scene'] == '181')
+    train_seconds = {'StreetGS': street['train_elapsed_seconds'], 'EmerNeRF': int((ROOT / 'outputs/logs/emernerf/train_seconds.txt').read_text())}
     comparison = {}
     with torch.no_grad():
         for name, folder in [('StreetGS', reference), ('EmerNeRF', ROOT / 'outputs/renders/emernerf_181')]:
@@ -32,9 +34,12 @@ def main():
                 assert all(math.isfinite(row[key]) for key in ['PSNR', 'SSIM', 'LPIPS'])
                 values.append(row)
             timing = json.loads((ROOT / 'outputs/renders' / ('streetgs_181_matched' if name == 'StreetGS' else 'emernerf_181') / 'timing.json').read_text())
-            comparison[name] = dict(metrics={key:float(np.mean([r[key] for r in values])) for key in ['PSNR', 'SSIM', 'LPIPS']}, per_view=values, timing=timing)
+            assert timing['gpu'] == 'NVIDIA L40' and timing['test_frames'] == split['test_frames']
+            comparison[name] = dict(metrics={key:float(np.mean([r[key] for r in values])) for key in ['PSNR', 'SSIM', 'LPIPS']}, per_view=values, timing=timing, train_elapsed_seconds=train_seconds[name])
     output = ROOT / 'outputs/metrics/nerf_comparison_181.json'
-    output.write_text(json.dumps(dict(scene='181', split=split, methods=comparison), indent=2)+'\n')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(dict(scene='181', split=split, methods=comparison,
+        training_time_protocol='Full 30000-update command wall time, including method startup and its logging/cache/checkpoint overhead; excludes installation, data conversion, separate pilot and final common evaluation. StreetGS and EmerNeRF trained in different L40 allocations.'), indent=2)+'\n')
     print(json.dumps({name:result['metrics'] for name,result in comparison.items()},indent=2))
 
 

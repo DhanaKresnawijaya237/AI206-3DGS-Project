@@ -22,7 +22,7 @@ index 1469f16..2d8371f 100644
          # downsample the lidar points by uniformly sampling a subset of them
          lidar_pts = lidar_pts[
 diff --git a/datasets/base/pixel_source.py b/datasets/base/pixel_source.py
-index 62f524f..89776a3 100644
+index 62f524f..12abe1f 100644
 --- a/datasets/base/pixel_source.py
 +++ b/datasets/base/pixel_source.py
 @@ -488,7 +488,7 @@ class ScenePixelSource(abc.ABC):
@@ -55,7 +55,7 @@ index 62f524f..89776a3 100644
 -        self.pixel_error_maps = (
 -            self.pixel_error_maps - self.pixel_error_maps.min()
 -        ) / (self.pixel_error_maps.max() - self.pixel_error_maps.min())
-+        pixel_error_maps = pixel_error_maps.to(self.device)
++        pixel_error_maps = pixel_error_maps.to(device=self.device, dtype=self.pixel_error_maps.dtype)
 +        normalized = (pixel_error_maps - pixel_error_maps.min()) / (pixel_error_maps.max() - pixel_error_maps.min()).clamp_min(1e-8)
 +        if image_indices is None:
 +            self.pixel_error_maps = normalized
