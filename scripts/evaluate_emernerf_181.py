@@ -65,7 +65,7 @@ def main():
     cfg.nerf.model.resume_from = cfg.resume_from
     estimator, proposals = builders.build_estimator_and_propnet_from_cfg(cfg.nerf, cfg.optim, dataset, torch.device('cuda'))
     model = builders.build_model_from_cfg(cfg.nerf.model, dataset, torch.device('cuda'))
-    step = resume_from_checkpoint(cfg.resume_from, model, proposals, estimator)
+    step = int(resume_from_checkpoint(cfg.resume_from, model, proposals, estimator))
     assert step == args.step
     model.eval()
     estimator.eval()
