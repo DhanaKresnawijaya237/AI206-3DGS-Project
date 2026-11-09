@@ -91,8 +91,8 @@ def main():
             imageio.imwrite(output / f'{frame:06d}_0_rgb.png', (rgb.cpu().numpy() * 255).round().astype(np.uint8))
             print(f'Rendered held-out frame {frame}: {timings[-1]:.1f} ms', flush=True)
     result = dict(method='EmerNeRF RGB+LiDAR dynamic/flow/shadow, feature lifting off', scene='181', step=step,
-                  gpu=torch.cuda.get_device_name(0), train_frames=dataset.train_indices,
-                  test_frames=[dataset.test_indices[i] for i in indices], per_view_ms=timings,
+                  gpu=torch.cuda.get_device_name(0), train_frames=[int(i) for i in dataset.train_indices],
+                  test_frames=[int(dataset.test_indices[i]) for i in indices], per_view_ms=timings,
                   mean_ms=float(np.mean(timings[1:] if len(timings) > 1 else timings)),
                   timing='synchronized RGB render, ray generation/transfer and image IO excluded; one warmup; first measured view excluded')
     result['fps'] = 1000 / result['mean_ms']

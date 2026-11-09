@@ -35,7 +35,7 @@ with torch.no_grad():
         torch.cuda.synchronize()
         timings.append((time.perf_counter()-start)*1000)
     result = dict(method='StreetGS',scene='181',step=30000,gpu=torch.cuda.get_device_name(0),
-                  test_frames=[c.meta['frame'] for c in cameras],per_view_ms=timings,mean_ms=float(np.mean(timings[1:])),
+                  test_frames=[int(c.meta['frame']) for c in cameras],per_view_ms=timings,mean_ms=float(np.mean(timings[1:])),
                   timing='synchronized RGB render, camera preparation and image IO excluded; one warmup; first measured view excluded')
     result['fps'] = 1000/result['mean_ms']
     output = ROOT/'outputs/renders/streetgs_181_matched'
