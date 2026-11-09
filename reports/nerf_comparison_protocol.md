@@ -91,6 +91,13 @@ Launch on 2026-11-09: Slurm job `97124` passed the GPU dataset checks,
 100-update pilot, both training-only error-cache updates and a finite
 full-resolution held-out render before entering the independent full run.
 
+Completed on 2026-11-10: all 30,000 updates and 40 held-out renders finished.
+The full training command took 7,222 seconds. Both checkpoints were timed in
+job `97124`. Its last metrics stage failed because an upstream import looked
+for a relative default config. After fixing config initialization, metrics-only
+job `97125` completed without retraining or rerendering. The validated common
+results are saved in `reports/nerf_comparison_181.json`.
+
 Final outputs are `outputs/checkpoints/ai206/emernerf_181/`,
 `outputs/renders/emernerf_181/`, and
 `outputs/metrics/nerf_comparison_181.json`. The same job re-times the existing
