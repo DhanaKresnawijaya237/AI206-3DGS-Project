@@ -121,6 +121,12 @@ individual results are written to `outputs/metrics/nerf_benchmark_summary.json`.
 Completed scenes are skipped on a later launch. An interrupted full run with
 partial checkpoints stops for review instead of overwriting those checkpoints.
 
+The 2026-11-10 launch uses tmux `ai206-emernerf-benchmark` and Slurm jobs
+`97127` for scenes 006, 090, 108, 150 and `97126` for scenes 134, 026, 105.
+Scenes 006 and 134 passed conversion and actual GPU loader checks, including
+all held-out RGB images, using distinct L40 GPU UUIDs. Later scenes repeat
+the checks and pilot before their full runs.
+
 Final outputs are `outputs/checkpoints/ai206/emernerf_181/`,
 `outputs/renders/emernerf_181/`, and
 `outputs/metrics/nerf_comparison_181.json`. The same job re-times the existing

@@ -311,6 +311,14 @@ differences are recorded in [the comparison protocol](reports/nerf_comparison_pr
 Progress is in `outputs/logs/emernerf/status`; common metrics will be written to
 `outputs/metrics/nerf_comparison_181.json` after training and rendering finish.
 
+Scene 181 is complete, with results in `reports/nerf_comparison_181.json`.
+The remaining seven scenes run through `bash scripts/launch_emernerf_benchmark.sh`
+in remote tmux session `ai206-emernerf-benchmark`. Two L40 allocations process
+the scenes sequentially, using the same hyperparameters and each scene's exact
+StreetGS frame range and split. Each scene has its own pilot and automatic
+evaluation. Status is in `outputs/logs/emernerf/<scene>/status`; the final
+eight-scene summary is `outputs/metrics/nerf_benchmark_summary.json`.
+
 ## Baseline experiment
 
 Run from the repository root on haoqi:
