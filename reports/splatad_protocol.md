@@ -6,6 +6,11 @@ It uses the official model from neurad-studio, pinned as a Git submodule at
 `6e31ad766d39e0c33f9034a2ed772d51364b2343`. It does not modify the completed
 StreetGS or EmerNeRF runs.
 
+`patches/splatad-waymo-sensor.patch` fills the missing WOD64 cases in the
+upstream sensor lookup functions, using its existing Waymo elevation table,
+0.140625-degree azimuth tiling and 10 Hz revolution. The upstream Waymo parser
+declares this sensor type, but the SplatAD data manager otherwise rejects it.
+
 ## Data and sensor conventions
 
 - Raw validation segment: `8398516118967750070_3958_000_3978_000`.

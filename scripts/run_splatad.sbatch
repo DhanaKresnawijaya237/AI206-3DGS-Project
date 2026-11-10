@@ -20,6 +20,10 @@ export CUDA_HOME="$HOME/cuda-11.8" PYTHONPATH="$root:$root/third_party/neurad-st
 export TCNN_CUDA_ARCHITECTURES=89 TORCH_CUDA_ARCH_LIST=8.9 MAX_JOBS=4
 export OMP_NUM_THREADS=8 PYTHONUNBUFFERED=1 WANDB_MODE=disabled QT_QPA_PLATFORM=offscreen
 trap 'printf "FAILED: job %s at line %s\n" "$SLURM_JOB_ID" "$LINENO" > "$logs/status"' ERR
+patch_file="$root/patches/splatad-waymo-sensor.patch"
+if ! git -C third_party/neurad-studio apply --reverse --check "$patch_file" 2>/dev/null; then
+  git -C third_party/neurad-studio apply "$patch_file"
+fi
 printf '%s\n' "$SLURM_JOB_ID" > "$logs/job_id.txt"
 hostname
 nvidia-smi --query-gpu=name,memory.total,uuid,driver_version --format=csv,noheader | tee "$logs/gpu.txt"
@@ -41,6 +45,7 @@ python -m pip check
 python -m pip freeze > "$logs/environment.freeze.txt"
 python tests/validate_splatad_geometry.py
 python tests/validate_splatad_metrics.py
+python tests/validate_splatad_waymo.py
 printf 'RUNNING: actual SplatAD sensor loader validation\n' > "$logs/status"
 python -u scripts/validate_splatad_data.py 2>&1 | tee "$logs/data-validation.log"
 printf 'RUNNING: 100-update pilot and CUDA rasterizer compilation\n' > "$logs/status"
