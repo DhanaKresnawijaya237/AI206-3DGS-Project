@@ -50,13 +50,13 @@ for scene in "$@"; do
   fi
   printf 'RUNNING: actual SplatAD sensor loader validation\n' > "$logs/status"
   python -u scripts/validate_splatad_data.py --scene "$scene" 2>&1 | tee "$logs/data-validation.log"
-  printf 'RUNNING: 100-update pilot\n' > "$logs/status"
-  python -u scripts/train_splatad_181.py pilot --scene "$scene" 2>&1 | tee "$logs/pilot.log"
-  python -u scripts/evaluate_splatad_181.py pilot --scene "$scene" 2>&1 | tee "$logs/pilot-eval.log"
   full="$root/outputs/checkpoints/splatad_waymo$scene/splatad/full"
   if [ ! -f "$full/nerfstudio_models/step-000029999.ckpt" ]; then
     # shortcut: partial full runs stop for review; add checkpoint resume if one is interrupted.
     test ! -d "$full"
+    printf 'RUNNING: 100-update pilot\n' > "$logs/status"
+    python -u scripts/train_splatad_181.py pilot --scene "$scene" 2>&1 | tee "$logs/pilot.log"
+    python -u scripts/evaluate_splatad_181.py pilot --scene "$scene" 2>&1 | tee "$logs/pilot-eval.log"
     printf 'RUNNING: 30000-update full training\n' > "$logs/status"
     start=$SECONDS
     python -u scripts/train_splatad_181.py full --scene "$scene" 2>&1 | tee "$logs/train.log"

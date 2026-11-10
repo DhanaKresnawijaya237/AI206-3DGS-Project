@@ -66,6 +66,11 @@ def main():
             elapsed = (time.perf_counter() - start) * 1000
             pred, gt = model.filter_lidar_pred_and_gt(result, batch, output_point_cloud=True)
             prediction, target = pred['point_cloud'].cpu().numpy(), gt['point_cloud'].cpu().numpy()
+            if not (len(prediction) and len(target) and np.isfinite(prediction).all() and np.isfinite(target).all()):
+                np.savez_compressed(output / f'{frame:06d}_lidar_failure.npz', prediction=prediction, target=target,
+                                    rendered_depth=result['depth'].cpu().numpy(), ray_drop_logits=result['ray_drop_logits'].cpu().numpy())
+                print(f'LiDAR failure at frame {frame}: predicted={len(prediction)}, target={len(target)}, '
+                      f'prediction_finite={np.isfinite(prediction).all()}, target_finite={np.isfinite(target).all()}', flush=True)
             cloud_metrics = chamfer(prediction, target)
             delta = pred['depth'] - gt['depth']
             assert len(delta) and torch.isfinite(delta).all()
