@@ -34,7 +34,9 @@ for attempt in $(seq 1 180); do
 done
 test -f "$logs/dependencies.complete"
 printf 'RUNNING: native CUDA builds\n' > "$logs/status"
-python -m pip install --no-deps --no-build-isolation ./outputs/dependencies/tiny-cuda-nn/bindings/torch 2>&1 | tee "$logs/tcnn-build.log"
+if ! python -c "import tinycudann; from importlib.metadata import version; assert version('tinycudann') == '1.6'"; then
+  python -m pip install --no-deps --no-build-isolation ./outputs/dependencies/tiny-cuda-nn/bindings/torch 2>&1 | tee "$logs/tcnn-build.log"
+fi
 python -m pip check
 python -m pip freeze > "$logs/environment.freeze.txt"
 python tests/validate_splatad_geometry.py
