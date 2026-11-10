@@ -319,6 +319,15 @@ StreetGS frame range and split. Each scene has its own pilot and automatic
 evaluation. Status is in `outputs/logs/emernerf/<scene>/status`; the final
 eight-scene summary is `outputs/metrics/nerf_benchmark_summary.json`.
 
+## LiDAR rendering extension
+
+SplatAD completed scene 181 with the same 121/40 timestamp split, using the
+FRONT camera and TOP LiDAR first return. It trained for 30,000 updates on an
+L40 and rendered all 40 held-out RGB views and LiDAR scans. The retained
+TFRecord adapter includes per-beam motion compensation, intensity and missing
+returns. See [results and limitations](reports/splatad_results.md) and the
+[reproduction protocol](reports/splatad_protocol.md).
+
 ## Baseline experiment
 
 Run from the repository root on haoqi:

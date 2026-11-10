@@ -101,3 +101,11 @@ Launch on 2026-11-10: remote tmux session `ai206-splatad`, Slurm job `97131`.
 Raw conversion finished for all 161 frames and all 40 held-out RGB comparisons
 passed. The isolated environment passed `pip check`. Native CUDA builds and
 the actual parser/pilot checks run next in that allocation.
+
+Completed on 2026-11-10 in job `97133`, which reused the converted data and
+compiled bindings after the serializer pin and WOD64 sensor lookup fixes.
+The pilot passed RGB and LiDAR rendering and finite point-cloud metrics.
+The full run completed all 30,000 updates and all 40 held-out evaluations for
+both sensors. Results, visual spot checks and limitations are recorded in
+`reports/splatad_results.md`; complete per-frame results are in
+`reports/splatad_181_results.json`.
