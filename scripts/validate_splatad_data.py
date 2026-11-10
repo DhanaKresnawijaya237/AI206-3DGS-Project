@@ -1,4 +1,5 @@
 """Validate actual SplatAD parser outputs before consuming a training allocation."""
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -9,11 +10,14 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from models.splatad_data import Waymo181Config
-from nerf_scene import scene_split
+from nerf_scene import SCENES, scene_split
 
 assert torch.cuda.get_device_name(0) == 'NVIDIA L40'
-split = scene_split('181')
-parser = Waymo181Config(data=ROOT / 'data/processed/splatad/181').setup()
+arguments = argparse.ArgumentParser(description=__doc__)
+arguments.add_argument('--scene', choices=SCENES, default='181')
+scene = arguments.parse_args().scene
+split = scene_split(scene)
+parser = Waymo181Config(data=ROOT / f'data/processed/splatad/{scene}', sequence=scene).setup()
 train = parser.get_dataparser_outputs(split='train')
 test = parser.get_dataparser_outputs(split='val')
 for output, key in [(train, 'train_frames'), (test, 'test_frames')]:
@@ -29,10 +33,14 @@ for output, key in [(train, 'train_frames'), (test, 'test_frames')]:
     assert torch.isfinite(output.cameras.camera_to_worlds).all()
     assert torch.isfinite(output.metadata['lidars'].lidar_to_worlds).all()
 np.testing.assert_allclose(train.dataparser_transform, test.dataparser_transform, atol=1e-6)
-result = dict(scene='181', train_frames=split['train_frames'], test_frames=split['test_frames'],
+result = dict(scene=scene, train_frames=split['train_frames'], test_frames=split['test_frames'],
               camera='FRONT', lidar='TOP first return', missing_beams=True, per_beam_motion_compensation=True,
               geometry_test='tests/validate_splatad_geometry.py', gpu=torch.cuda.get_device_name(0),
               actors=len(train.metadata['trajectories']), verified=True)
-out = ROOT / 'outputs/logs/splatad/data-validation.json'
+logs = ROOT / 'outputs/logs/splatad'
+if scene != '181':
+    logs /= scene
+logs.mkdir(parents=True, exist_ok=True)
+out = logs / 'data-validation.json'
 out.write_text(json.dumps(result, indent=2) + '\n')
-print('PASS: exact 121/40 camera and LiDAR split; finite calibrated geometry, intensity, missing rays and scan timing', flush=True)
+print(f'PASS: exact {len(split["train_frames"])}/{len(split["test_frames"])} camera and LiDAR split; finite calibrated geometry, intensity, missing rays and scan timing', flush=True)

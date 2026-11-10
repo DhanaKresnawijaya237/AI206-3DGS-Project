@@ -10,6 +10,7 @@ import torch
 from nerfstudio.cameras.cameras import Cameras, CameraType
 from nerfstudio.cameras.lidars import Lidars, LidarType
 from nerfstudio.data.dataparsers.ad_dataparser import ADDataParser, ADDataParserConfig
+from scripts.nerf_scene import scene_split
 
 
 @dataclass
@@ -31,8 +32,10 @@ class Waymo181(ADDataParser):
     @cached_property
     def recording(self):
         data = json.loads((self.config.data / 'metadata.json').read_text())
-        assert data['scene'] == '181'
-        assert [x['frame'] for x in data['frames']] == list(range(161))
+        split = scene_split(self.config.sequence)
+        first, last = split['selected_frames_inclusive']
+        assert data['scene'] == self.config.sequence and data['split'] == split
+        assert [x['frame'] for x in data['frames']] == list(range(first, last + 1))
         return data
 
     def _get_cameras(self):
@@ -44,8 +47,8 @@ class Waymo181(ADDataParser):
             camera_to_worlds=torch.tensor([x['camera_pose'] for x in frames], dtype=torch.float32)[:, :3, :4],
             fx=intrinsic[:, 0], fy=intrinsic[:, 1], cx=intrinsic[:, 2], cy=intrinsic[:, 3], width=1600, height=1066,
             camera_type=CameraType.PERSPECTIVE, times=torch.tensor([x['camera_time'] for x in frames], dtype=torch.float64),
-            metadata={'sensor_idxs': torch.zeros((161, 1), dtype=torch.int32),
-                      'frame_ids': torch.arange(161)[:, None], 'rs_direction': directions[frames[0]['rs_direction']]})
+            metadata={'sensor_idxs': torch.zeros((len(frames), 1), dtype=torch.int32),
+                      'frame_ids': torch.tensor([x['frame'] for x in frames])[:, None], 'rs_direction': directions[frames[0]['rs_direction']]})
         return cameras, [self.config.data / f'images/{x["frame"]:06d}.png' for x in frames]
 
     def _get_lidars(self):
@@ -53,7 +56,8 @@ class Waymo181(ADDataParser):
         lidars = Lidars(
             lidar_to_worlds=torch.tensor([x['lidar_pose'] for x in frames], dtype=torch.float32)[:, :3, :4],
             lidar_type=LidarType.WOD64, times=torch.tensor([x['lidar_time'] for x in frames], dtype=torch.float64),
-            metadata={'sensor_idxs': torch.zeros((161, 1), dtype=torch.int32), 'frame_ids': torch.arange(161)[:, None]},
+            metadata={'sensor_idxs': torch.zeros((len(frames), 1), dtype=torch.int32),
+                      'frame_ids': torch.tensor([x['frame'] for x in frames])[:, None]},
             horizontal_beam_divergence=2.4e-3, vertical_beam_divergence=1.5e-3, valid_lidar_distance_threshold=1000.)
         return lidars, [self.config.data / f'lidar/{x["frame"]:06d}.npz' for x in frames]
 

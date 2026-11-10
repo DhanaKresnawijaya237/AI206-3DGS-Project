@@ -14,21 +14,23 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from models.splatad_metrics import chamfer
 from nerfstudio.utils.eval_utils import eval_setup
-from nerf_scene import scene_split
+from nerf_scene import SCENES, scene_split
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase', choices=['pilot', 'full'])
+    parser.add_argument('--scene', choices=SCENES, default='181')
     args = parser.parse_args()
-    config_path = ROOT / f'outputs/checkpoints/splatad_waymo181/splatad/{args.phase}/config.yml'
+    config_path = ROOT / f'outputs/checkpoints/splatad_waymo{args.scene}/splatad/{args.phase}/config.yml'
     config, pipeline, checkpoint, step = eval_setup(config_path)
     assert torch.cuda.get_device_name(0) == 'NVIDIA L40'
     assert step == (99 if args.phase == 'pilot' else 29999)
     model = pipeline.model
     model.chamfer_distance = lambda a, b: chamfer(a.detach().cpu().numpy(), b.detach().cpu().numpy())['chamfer_target_normalized_m2']
-    split = scene_split('181')
-    output = ROOT / f'outputs/renders/splatad_181/{args.phase}'
+    split = scene_split(args.scene)
+    assert config.pipeline.datamanager.dataparser.sequence == args.scene
+    output = ROOT / f'outputs/renders/splatad_{args.scene}/{args.phase}'
     output.mkdir(parents=True, exist_ok=True)
     camera_rows, lidar_rows = [], []
     with torch.no_grad():
@@ -80,7 +82,7 @@ def main():
                 break
     expected = split['test_frames'][:1] if args.phase == 'pilot' else split['test_frames']
     assert [r['frame'] for r in camera_rows] == [r['frame'] for r in lidar_rows] == expected
-    result = dict(scene='181', phase=args.phase, checkpoint=str(checkpoint), updates=step + 1,
+    result = dict(scene=args.scene, phase=args.phase, checkpoint=str(checkpoint), updates=step + 1,
                   gpu=torch.cuda.get_device_name(0), split=split, camera=camera_rows, lidar=lidar_rows,
                   camera_mean={k: float(np.mean([r[k] for r in camera_rows])) for k in camera_rows[0] if k != 'frame'},
                   lidar_mean={k: float(np.mean([r[k] for r in lidar_rows])) for k in lidar_rows[0] if k != 'frame'},
@@ -90,8 +92,11 @@ def main():
     for name, rows in [('camera', camera_rows), ('lidar', lidar_rows)]:
         result[f'{name}_fps'] = 1000 / np.mean([r['render_ms'] for r in (rows[1:] if len(rows) > 1 else rows)])
     if args.phase == 'full':
-        result['train_elapsed_seconds'] = int((ROOT / 'outputs/logs/splatad/train_seconds.txt').read_text())
-    destination = ROOT / f'outputs/metrics/splatad_181_{args.phase}.json'
+        logs = ROOT / 'outputs/logs/splatad'
+        if args.scene != '181':
+            logs /= args.scene
+        result['train_elapsed_seconds'] = int((logs / 'train_seconds.txt').read_text())
+    destination = ROOT / f'outputs/metrics/splatad_{args.scene}_{args.phase}.json'
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(result, indent=2) + '\n')
     print(f'COMPLETE: {len(expected)} held-out camera and LiDAR frames evaluated', flush=True)

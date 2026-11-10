@@ -109,3 +109,35 @@ The full run completed all 30,000 updates and all 40 held-out evaluations for
 both sensors. Results, visual spot checks and limitations are recorded in
 `reports/splatad_results.md`; complete per-frame results are in
 `reports/splatad_181_results.json`.
+
+## Remaining seven scenes
+
+The same scripts accept `--scene` with any of the eight three-digit benchmark
+IDs. Existing `_181` filenames and `Waymo181Config`/`Waymo181` class names
+remain for compatibility with the completed scene 181 checkpoint's YAML.
+The sensor builders now preserve absolute frame IDs and variable sequence
+lengths. The recorded split is the source of truth; the parent parser's
+fraction/linspace settings are overridden by explicit frame membership.
+
+`bash scripts/launch_splatad_benchmark.sh` starts two remote L40 allocations:
+one processes 006, 090, 108, 150; the other processes 134, 026, 105.
+Each scene receives conversion and calibration checks, pixel-exact held-out
+input RGB checks, actual camera/LiDAR split validation, a separate 100-update
+pilot and its held-out rendering check, then 30,000 updates and full held-out
+evaluation. All hyperparameters, sensor choices, seed and allocated resources
+match the completed scene 181 experiment. Only the scene and its frame range
+change. No additional Waymo download is required.
+
+The native libraries are already installed and compiled; the batch jobs check
+the environment without modifying it concurrently. The controller applies
+the tracked Waymo sensor patch once before launching parallel jobs.
+Scene 181's results are reused and its outputs are preserved.
+
+Progress lives under `outputs/logs/splatad/<scene>/status` and the controller
+under `outputs/logs/splatad-benchmark/`. Per-scene configs/checkpoints are in
+`outputs/checkpoints/splatad_waymo<scene>/splatad/{pilot,full}/`.
+The final equal-scene-weight summary, including the existing scene 181 result,
+will be saved to `outputs/metrics/splatad_benchmark_summary.json`.
+An interrupted full run with an existing output directory stops for review
+instead of silently overwriting its checkpoint. Completed full checkpoints
+can proceed to evaluation when the recorded training time is present.

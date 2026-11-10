@@ -1,4 +1,5 @@
 """Export retained Waymo TFRecord sensor data for a separate SplatAD experiment."""
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -11,17 +12,20 @@ from simple_waymo_open_dataset_reader import WaymoDataFileReader, utils
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from models.splatad_geometry import range_points
-from nerf_scene import scene_split
+from nerf_scene import SCENES, scene_split
 
 
 def main():
-    split = scene_split('181')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--scene', choices=SCENES, default='181')
+    scene = parser.parse_args().scene
+    split = scene_split(scene)
     first, last = split['selected_frames_inclusive']
-    destination = ROOT / 'data/processed/splatad/181'
+    destination = ROOT / f'data/processed/splatad/{scene}'
     (destination / 'lidar').mkdir(parents=True, exist_ok=True)
     (destination / 'images').mkdir(exist_ok=True)
     sources = json.loads((ROOT / 'data/benchmark_waymo_sources.json').read_text())
-    entry = next(x for x in sources['files'] if x['scene'] == '181')
+    entry = next(x for x in sources['files'] if x['scene'] == scene)
     reader = WaymoDataFileReader(str(ROOT / 'data/raw/waymo/validation' / entry['filename']))
     frames, actors = [], {}
     camera_to_nerf = np.array([[0, 0, -1, 0], [-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1.]])
@@ -58,7 +62,7 @@ def main():
         camera_pose[:3, 3] += delta * velocity
         camera_pose = camera_pose @ np.array(cam.extrinsic.transform).reshape(4, 4) @ camera_to_nerf
         # Reuse the lossless camera image, resized once to the existing evaluation size.
-        source = ROOT / f'data/processed/waymo/validation/181/images/{index:06d}_0.png'
+        source = ROOT / f'data/processed/waymo/validation/{scene}/images/{index:06d}_0.png'
         rgb = Image.open(source).resize((1600, 1066), Image.Resampling.BILINEAR)
         rgb.save(destination / f'images/{index:06d}.png')
         intrinsics = np.array(cam.intrinsic[:4]) * np.array([1600 / cam.width, 1066 / cam.height, 1600 / cam.width, 1066 / cam.height])
@@ -88,13 +92,13 @@ def main():
     assert [row['frame'] for row in frames] == list(range(first, last + 1))
     for frame in split['test_frames']:
         np.testing.assert_array_equal(np.array(Image.open(destination / f'images/{frame:06d}.png')),
-                                      np.array(Image.open(ROOT / f'outputs/checkpoints/waymo_val_181/test/ours_30000/{frame:06d}_0_gt.png')))
-    result = dict(scene='181', split=split, frames=frames, actors=[v for v in actors.values() if not v['stationary'] and len(v['poses']) > 1],
+                                      np.array(Image.open(ROOT / f'outputs/checkpoints/waymo_val_{scene}/test/ours_30000/{frame:06d}_0_gt.png')))
+    result = dict(scene=scene, split=split, frames=frames, actors=[v for v in actors.values() if not v['stationary'] and len(v['poses']) > 1],
                   source=entry, lidar='TOP first return; SDK half-pixel azimuth, per-beam motion compensation; missing rays included',
                   timing='Official neurad-studio Waymo azimuth-based time approximation, 10 Hz, scan center +50 ms',
                   trajectory_source='Waymo ground-truth cuboids and speeds, including held-out timestamps as known motion input')
     (destination / 'metadata.json').write_text(json.dumps(result, indent=2) + '\n')
-    print('COMPLETE: 161 frames, camera and TOP LiDAR geometry, intensity, ray drop and actor trajectories', flush=True)
+    print(f'COMPLETE: {len(frames)} frames, camera and TOP LiDAR geometry, intensity, ray drop and actor trajectories', flush=True)
 
 
 if __name__ == '__main__':
