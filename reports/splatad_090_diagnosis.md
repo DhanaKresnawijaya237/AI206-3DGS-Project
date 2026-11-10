@@ -85,5 +85,27 @@ Server evidence paths, relative to the project root:
 - `outputs/checkpoints/splatad_waymo090/splatad/diagnostic-first-failure/`
 
 The read-only audits and trace scripts are preserved under `outputs/` on the
-server. The diagnostic repeat is not a replacement benchmark result and does
-not produce an official scene metric or an eight-scene average.
+server. At launch, the diagnostic repeat was kept separate from benchmark
+results pending successful evaluation.
+
+## Completion update, November 11
+
+Diagnostic training job 97155 completed all 30,000 updates without triggering
+the nonfinite checks. Its logged total, depth, intensity and ray-drop losses
+remained finite. The original failure was not reproduced, so its first failing
+operation is still unknown.
+
+Separate evaluation job 97181 completed successfully. All 25 held-out camera
+and LiDAR pairs produced finite metrics and valid nonempty point clouds.
+Scene 150 also finished training and evaluation in job 97150, which completed
+with exit code 0. All eight scenes now have evaluated results, covering 223
+held-out camera/LiDAR pairs.
+
+The [recovered summary](splatad_benchmark_recovered_summary.json) explicitly uses
+the diagnostic repeat for 090 and the seven original successful full runs.
+The original failed checkpoint is preserved and is not assigned a numeric score.
+No eight-scene training-time average is reported because the diagnostic checks
+add overhead. This recovery is not a repeated-seed experiment or eight
+successful initial attempts. The instrumented repeat's successful training and
+evaluation support a training instability interpretation; they do not prove
+that every possible preprocessing issue is absent.

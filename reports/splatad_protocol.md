@@ -180,3 +180,10 @@ geometry consistent with the official Waymo SDK. The final checkpoint contains
 nonfinite learned parameters and optimizer states. A separate instrumented
 repeat, job `97155`, is investigating the first failing operation. See
 [scene 090 investigation](splatad_090_diagnosis.md) for evidence and limits.
+
+The recovery is now complete. Scene 150 passed evaluation and job 97150 exited
+successfully. Scene 090's instrumented repeat completed without reproducing
+the numerical failure, then passed all 25 held-out RGB/LiDAR pairs in job 97181.
+The explicitly labeled [recovered eight-scene summary](splatad_benchmark_recovered_summary.json)
+uses that repeat for 090, preserves the original failure, and omits a combined
+training-time mean because diagnostic overhead makes 090's timing different.
