@@ -328,6 +328,13 @@ TFRecord adapter includes per-beam motion compensation, intensity and missing
 returns. See [results and limitations](reports/splatad_results.md) and the
 [reproduction protocol](reports/splatad_protocol.md).
 
+The remaining seven scenes run in two L40 jobs through remote tmux
+`ai206-splatad-benchmark`. The controller is
+`bash scripts/launch_splatad_benchmark.sh`; each scene gets conversion,
+validation, a pilot, full training and held-out RGB/LiDAR evaluation.
+Per-scene status is `outputs/logs/splatad/<scene>/status`, and the eventual
+eight-scene averages are `outputs/metrics/splatad_benchmark_summary.json`.
+
 ## Baseline experiment
 
 Run from the repository root on haoqi:

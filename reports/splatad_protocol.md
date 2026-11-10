@@ -141,3 +141,11 @@ will be saved to `outputs/metrics/splatad_benchmark_summary.json`.
 An interrupted full run with an existing output directory stops for review
 instead of silently overwriting its checkpoint. Completed full checkpoints
 can proceed to evaluation when the recorded training time is present.
+
+The seven-scene launch uses remote tmux `ai206-splatad-benchmark`, job `97136`
+for 006, 090, 108, 150 and job `97137` for 134, 026, 105. Before submission,
+all eight real sensor builders passed frame/split tests, all source files and
+held-out RGB references were present, and the environment passed `pip check`.
+The raw TOP sensor headers were also checked for all eight sequences: each
+has a 64 x 2650 range image, 64 calibrated inclinations, per-beam poses and
+both returning and missing rays.
