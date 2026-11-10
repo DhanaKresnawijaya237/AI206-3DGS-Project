@@ -91,3 +91,8 @@ successfully installed the CUDA 11.7 PyTorch build. An incomplete `retrying`
 package metadata directory in the new environment was repaired during package
 installation. Actual CUDA/pilot outcomes are recorded in the job logs; no
 full-run result is claimed until those checks pass.
+
+Launch on 2026-11-10: remote tmux session `ai206-splatad`, Slurm job `97131`.
+Raw conversion finished for all 161 frames and all 40 held-out RGB comparisons
+passed. The isolated environment passed `pip check`. Native CUDA builds and
+the actual parser/pilot checks run next in that allocation.
