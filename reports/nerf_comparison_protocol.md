@@ -127,6 +127,14 @@ Scenes 006 and 134 passed conversion and actual GPU loader checks, including
 all held-out RGB images, using distinct L40 GPU UUIDs. Later scenes repeat
 the checks and pilot before their full runs.
 
+All eight scenes completed on 2026-11-10. Both batch jobs exited successfully:
+`97126` in 6:30:16 and `97127` in 8:36:17. Every scene has a 30,000-update
+checkpoint and common quality metrics for its exact held-out split, totaling
+223 held-out views. Per-scene results and unweighted eight-scene means are
+saved locally in `reports/nerf_benchmark_summary.json`. Scene 026 showed large
+flow norms and cycle loss during training; its final RGB metrics are finite,
+but these checks do not establish reliable scene flow or visual quality.
+
 Final outputs are `outputs/checkpoints/ai206/emernerf_181/`,
 `outputs/renders/emernerf_181/`, and
 `outputs/metrics/nerf_comparison_181.json`. The same job re-times the existing
