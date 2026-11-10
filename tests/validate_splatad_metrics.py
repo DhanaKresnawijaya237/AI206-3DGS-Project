@@ -14,4 +14,11 @@ metrics = chamfer(a, b)
 np.testing.assert_allclose(metrics['chamfer_l2_m2'], distances.min(1).mean() + distances.min(0).mean())
 np.testing.assert_allclose(metrics['chamfer_target_normalized_m2'], (distances.min(1).sum() + distances.min(0).sum()) / len(b))
 assert chamfer(a, a)['chamfer_l2_m2'] == 0
+for invalid in [np.empty((0, 3)), np.full((1, 3), np.nan)]:
+    try:
+        chamfer(invalid, b)
+    except AssertionError as error:
+        assert 'Invalid cloud' in str(error)
+    else:
+        raise AssertionError('Invalid reconstruction was assigned a Chamfer score')
 print('PASS: standard squared Chamfer and official target-normalized Chamfer match brute-force distances')

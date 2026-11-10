@@ -154,3 +154,23 @@ The first scenes, 006 and 134, passed raw conversion, pixel-exact input checks,
 actual 65/21 and 70/23 camera/LiDAR split checks, and 100-update pilots with
 finite held-out RGB and nonempty LiDAR output. They then entered independent
 30,000-update full runs. Later scenes repeat these checks as they start.
+
+### Interrupted lane and recovery
+
+Job `97136` completed scenes 006 and the training of 090, then stopped during
+090's first held-out LiDAR evaluation. Job `97137` completed 134, 026 and 105.
+The existing scene 181 result remains intact, giving five fully evaluated scenes.
+
+An evaluation-only diagnostic job `97151` reused 090's final checkpoint and
+confirmed that held-out frame 4 had zero predicted returns because all 327,680
+ray-drop logits were NaN. Its 152,459 ground-truth points were finite, as were
+the rendered depth values. TensorBoard scalars show the first logged nonfinite
+training loss at step 23,450, persisting through the end of training. This is
+a numerical failure of that run, not a valid zero-error or empty-target result.
+The precise cause has not been established. No replacement Chamfer score or
+eight-scene average is reported for this failed reconstruction.
+
+The checkpoint and diagnostic arrays are preserved. Job `97150`, launched in
+tmux `ai206-splatad-recovery`, resumes scenes 108 and 150 independently. The
+batch launcher now reuses completed full checkpoints for evaluation without
+retraining the pilot or replacing the trained model.
