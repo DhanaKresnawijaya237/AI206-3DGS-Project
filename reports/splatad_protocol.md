@@ -76,6 +76,9 @@ ray drops applied to the reconstructed cloud.
   Chamfer definitions. The model and training losses are unchanged.
 - Camera PSNR/SSIM/LPIPS use SplatAD's native metric code. They should not be
   silently mixed with the common StreetGS/EmerNeRF metric implementation.
+  The later [three-method comparison](three_method_comparison.md) separately
+  rescores SplatAD's saved RGB PNGs with that common evaluator. Its quality
+  comparison uses those recomputed scores, preserving the native scores here.
 - Sensor rendering FPS uses synchronized forward-pass timing, one warm-up,
   and excludes the first measured view. Metrics and file writing are excluded.
 
