@@ -174,3 +174,9 @@ The checkpoint and diagnostic arrays are preserved. Job `97150`, launched in
 tmux `ai206-splatad-recovery`, resumes scenes 108 and 150 independently. The
 batch launcher now reuses completed full checkpoints for evaluation without
 retraining the pilot or replacing the trained model.
+
+Further read-only audits found all 103 cached scans finite and sampled LiDAR
+geometry consistent with the official Waymo SDK. The final checkpoint contains
+nonfinite learned parameters and optimizer states. A separate instrumented
+repeat, job `97155`, is investigating the first failing operation. See
+[scene 090 investigation](splatad_090_diagnosis.md) for evidence and limits.
