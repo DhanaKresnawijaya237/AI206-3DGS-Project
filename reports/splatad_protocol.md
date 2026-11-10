@@ -149,3 +149,8 @@ held-out RGB references were present, and the environment passed `pip check`.
 The raw TOP sensor headers were also checked for all eight sequences: each
 has a 64 x 2650 range image, 64 calibrated inclinations, per-beam poses and
 both returning and missing rays.
+
+The first scenes, 006 and 134, passed raw conversion, pixel-exact input checks,
+actual 65/21 and 70/23 camera/LiDAR split checks, and 100-update pilots with
+finite held-out RGB and nonempty LiDAR output. They then entered independent
+30,000-update full runs. Later scenes repeat these checks as they start.
