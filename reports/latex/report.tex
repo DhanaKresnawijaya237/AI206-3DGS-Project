@@ -1,0 +1,456 @@
+% Compile from this directory with: pdflatex -interaction=nonstopmode report.tex
+% Run twice to resolve references; tectonic report.tex also works.
+\documentclass[11pt,a4paper,onecolumn]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,tabularx,amsmath,amssymb,float,microtype}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage[breaklinks=true,colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!45!black]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.12}
+\graphicspath{{figures/}}
+\input{results.tex}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Dynamic Driving-Scene Reconstruction\\[3pt]
+with Street Gaussians\par}
+\vspace{8pt}
+{\large Dhana Kresnawijaya (12312032)\\Vincent Ma (12310504)\par}
+\vspace{5pt}
+AI206: 3D Visual Perception and Reconstruction\\November 2026
+\end{center}
+
+\begin{abstract}
+We evaluate dynamic driving-scene reconstruction on eight Waymo validation
+sequences, using Street Gaussians as the main method, EmerNeRF as a neural
+radiance field comparison, and SplatAD for joint camera/LiDAR synthesis.
+Across 223 held-out views, a common RGB evaluator gives StreetGS 34.793 dB
+PSNR at 53.428 frames/s, EmerNeRF 31.755 dB at 0.116 frames/s, and SplatAD
+34.070 dB at 24.172 frames/s. SplatAD has the lowest mean LPIPS, 0.0733,
+and achieves squared symmetric LiDAR Chamfer distance of 0.4739~m$^2$.
+We demonstrate vehicle removal and translation without retraining and analyze
+dynamic-object artifacts, missing distant LiDAR returns, and a numerical
+training failure. The SplatAD aggregate explicitly includes a successful repeat
+of scene 090. Sensor-input differences and the lack of repeated seeds limit
+causal and statistical conclusions.
+\end{abstract}
+
+\section{Introduction}
+Driving-scene reconstruction must preserve background appearance and vehicle
+motion while rendering efficiently. Whole-image scores can conceal errors on
+small moving actors. Using public Waymo sequences \cite{waymo}, we compare
+Gaussian and NeRF reconstructions, test vehicle editing, and evaluate LiDAR
+synthesis. Our contribution is an implementation and evaluation of existing
+methods, with data adapters, editing code and common metrics. The results are
+specific to our setup rather than reproductions of the papers' aggregate tables.
+
+\section{Methods}
+\subsection{Street Gaussians}
+Street Gaussians \cite{streetgs} represents the background and tracked vehicles
+as separate sets of learnable 3D Gaussians. Each primitive stores a position,
+shape, opacity and appearance. A vehicle's local coordinates are transformed
+by its time-dependent tracked pose, which is refined during optimization;
+time-dependent appearance uses the method's 4D spherical harmonics. The
+renderer projects and alpha-composites the visible primitives. We retain the
+upstream image, mask and LiDAR-depth supervision and scene-specific settings.
+Separating actors also permits editing one vehicle without changing the others.
+
+\subsection{EmerNeRF and SplatAD}
+EmerNeRF \cite{emernerf} is our implicit-field comparison. Its configuration
+enables dynamic, flow, shadow and sky components and uses LiDAR supervision;
+feature lifting is disabled for this RGB experiment. It learns scene motion
+without the vehicle tracks supplied to StreetGS.
+
+SplatAD \cite{splatad} uses Gaussians for both camera and LiDAR rendering,
+including sensor motion during rolling-shutter acquisition. Learned decoders
+produce camera appearance and LiDAR intensity/ray-drop predictions. We retain
+its native model, MCMC refinement, optimizers and losses. It is trained as a
+separate model, rather than attaching a LiDAR renderer to a StreetGS checkpoint.
+
+\clearpage
+\section{Experimental setup}
+\subsection{Sequences, splits and preprocessing}
+We use the eight Waymo validation scenes selected by the pinned StreetGS
+experiment configurations. Only the FRONT camera is used for training and
+RGB evaluation, at $1600\times1066$ pixels. Within each selected interval,
+relative frame indices $4,8,12,\ldots$ are held out; relative frame 0 remains
+in training. Table~\ref{tab:splits} lists the absolute, inclusive frame ranges.
+
+\begin{table}[H]
+\centering
+\caption{Selected intervals and split sizes for the upstream validation indices.}
+\label{tab:splits}
+\begin{tabular}{lrrr}
+\toprule Scene & Absolute frames & Training views & Test views \\
+\midrule
+\DatasetRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+StreetGS preprocessing converts raw TFRecords, imports the authors' predicted
+tracks, generates LiDAR depth and GroundingDINO/SAM sky masks, and prepares
+COLMAP geometry. Held-out RGB is excluded from initial point-cloud coloring.
+EmerNeRF reuses the prepared RGB, camera-time poses, intrinsics convention and
+LiDAR geometry through a project adapter; held-out sensor targets are excluded
+from training sampling and initialization.
+
+SplatAD has a separate raw-TFRecord adapter using TOP LiDAR first returns,
+calibrated beam inclinations, per-beam motion compensation and missing rays.
+It uses camera exposure-center poses, rolling-shutter metadata, per-axis image
+intrinsics scaling and Waymo ground-truth actor cuboids. Actor poses at held-out
+times are provided motion input, while held-out RGB and LiDAR targets are not
+training targets. These sensor and motion-input differences mean that common
+test images do not make SplatAD a strictly matched-input ablation of the other
+methods.
+
+\subsection{Training and compute}
+Each method runs 30,000 updates with seed 0 after a separate 100-update pilot.
+Slurm/tmux jobs use one 48~GB NVIDIA L40, eight CPU cores and 64~GB host RAM.
+Optimizers, losses and sampling remain method-specific; EmerNeRF uses 8,192
+rays per update. Equal update counts do not imply equal computation or convergence.
+
+\subsection{Evaluation protocol}
+All RGB methods are scored from saved 8-bit PNGs against the same ground-truth
+PNGs using StreetGS's PSNR, SSIM and AlexNet LPIPS functions. Native SplatAD RGB
+scores are kept separately. FPS measures synchronized sensor forward passes,
+with one warm-up and the first measured view excluded; image I/O and metrics
+are excluded. StreetGS and EmerNeRF are timed in the same allocation, SplatAD
+separately. Concurrent jobs may share the host. Training time includes startup,
+caching and checkpoints, but excludes conversion, the pilot and separate final
+evaluation. Dependency versions are recorded in the README and pinned configs.
+
+\clearpage
+\section{RGB reconstruction results}
+\subsection{Eight-scene averages}
+For each image-quality metric $m$, we first average over the held-out views $T_s$ of scene
+$s$, then give every scene equal weight:
+\begin{equation}
+\overline m=\frac{1}{8}\sum_{s=1}^{8}
+\left(\frac{1}{|T_s|}\sum_{t\in T_s}m_{s,t}\right).
+\end{equation}
+This is not a pooled average over all 223 images. Per-scene FPS is 1,000 divided
+by mean timed latency in milliseconds after warm-up exclusion; reported FPS
+averages the eight scene FPS values. Table~\ref{tab:rgb} uses the common
+evaluator and matched StreetGS retiming. All final image scores are finite.
+
+\begin{table}[H]
+\centering
+\caption{Equal-scene-weight RGB results. Bold marks the best mean quality or
+FPS. SplatAD uses the recovered scene 090 run. A comparable SplatAD training-time
+mean is omitted because that repeat includes diagnostic overhead.}
+\label{tab:rgb}
+\small
+\begin{tabular}{lrrrrr}
+\toprule Method & PSNR $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & FPS $\uparrow$ & Train (min) $\downarrow$ \\
+\midrule
+\RGBRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+StreetGS has the highest mean PSNR and SSIM and the fastest measured RGB
+rendering. Its PSNR exceeds EmerNeRF by 3.038~dB and SplatAD by 0.724~dB;
+its measured speed is 2.21 times SplatAD's. EmerNeRF takes 120.51 minutes per
+scene on average, compared with 43.47 minutes for StreetGS. These timings
+describe our implementations and allocations, not a universal speed ratio
+between implicit and explicit representations.
+
+SplatAD has the lowest LPIPS, 0.0733 versus 0.0774 for StreetGS. The gap is
+small and has no repeated-seed uncertainty estimate. A better LPIPS score
+alongside lower PSNR/SSIM shows that the metrics need not rank methods
+identically; it does not establish that SplatAD is better in every region.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{per_scene_psnr.pdf}
+\caption{Per-scene PSNR using the common evaluator. These are scene means,
+not individual views. The comparison includes the successful SplatAD repeat
+for scene 090.}
+\label{fig:psnr}
+\end{figure}
+
+Figure~\ref{fig:psnr} shows substantial scene dependence. StreetGS has the
+highest PSNR on scenes 006, 026, 105 and 181; SplatAD leads on 108, 134 and
+150; EmerNeRF leads on 090. The overall average should not be read as uniform
+superiority on every sequence.
+
+\clearpage
+\subsection{Rendered views and local artifacts}
+\begin{figure}[H]
+\centering
+\includegraphics[width=.94\linewidth]{rgb_181.png}
+\caption{Held-out scene 181, frame 56, at the same camera and timestamp.
+The crossing silver SUV remains recognizable in StreetGS and SplatAD;
+EmerNeRF shows a displaced, smeared vehicle appearance. These are saved model
+renders, not generated illustrations.}
+\label{fig:rgb}
+\end{figure}
+
+The static road layout is reproduced by all three methods in
+Figure~\ref{fig:rgb}, but the moving SUV separates their behavior more clearly.
+EmerNeRF's vehicle contains overlapping, blurred structure, whereas the
+object-based reconstructions preserve a more coherent silhouette. This single
+example illustrates why whole-image averages can conceal local motion errors;
+it is not an object-masked quantitative evaluation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{vehicle_134.png}
+\caption{Matched crops from held-out scene 134, frame 150, at pixel bounds
+$[410,435,1040,810]$. The crossing dark van shows another dynamic-object
+artifact in EmerNeRF. All four crops use identical bounds.}
+\label{fig:crop}
+\end{figure}
+
+The second example also shows softened fine background detail. In the reviewed
+views, thin branches, distant vehicles and street detail are less reliable than
+large nearby surfaces. Haze in scene 181 and low-light appearance in scene 134
+also complicate visual interpretation. We inspected these specific frames and
+selected editing views; we did not count isolated Gaussian floaters or perform
+an exhaustive 3D/temporal review. No claim of floater-free reconstruction follows
+from these images.
+
+\clearpage
+\section{Object-level editing}
+We use the trained StreetGS scene 181 checkpoint to edit vehicle
+\texttt{obj\_001}, a silver SUV. Frames 44--104 provide a 61-frame clip. The
+four rendered variants are the original scene, vehicle removal, and translations
+of 0.5~m and 1~m. Removal reuses upstream object exclusion. Translation is our
+render-time addition to the target's world-space Gaussian centers after its
+optimized pose is composed:
+\begin{equation}
+\boldsymbol{\mu}'_{k,j}(t)=\boldsymbol{\mu}_{k,j}(t)+d\,\mathbf{v}_{\mathrm{ref}},
+\qquad d\in\{0.5,1.0\}\ \mathrm{m}.
+\end{equation}
+Here $j$ indexes the target actor's Gaussians. The fixed unit direction
+$\mathbf{v}_{\mathrm{ref}}$ is the reference ego vehicle's left axis at frame
+56, expressed in world coordinates. The offset is applied independently to
+each frame, so it does not accumulate or turn with the camera. Other actors and
+the background retain their original parameters.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{editing_181.png}
+\caption{Scene 181, frame 56: original vehicle, removal, and a 1~m translation.
+The common crop is $[320,480,920,750]$. Removal reveals road markings and a
+traffic island behind the vehicle. The 0.5~m variant is also rendered in the
+saved sequence but is not shown here.}
+\label{fig:editing}
+\end{figure}
+
+Validation confirms that removal excludes exactly 17,239 target Gaussians,
+translations preserve the scene's Gaussian count, zero offset restores the
+original floating-point render within $10^{-6}$, and the checkpoint SHA256
+is unchanged. The comparison video contains 61 frames at 10~FPS, lasting
+6.1~seconds. These checks establish that the intended actor was edited;
+they do not score the realism of the edited scene.
+
+No retraining, inpainting or physical relighting is performed. Newly exposed
+surfaces can be incomplete, and road shadows or reflections may remain at the
+original position. There is no edited ground truth, collision check or formal
+physical-consistency score, so reconstruction PSNR is not assigned to the edits.
+
+\section{LiDAR synthesis with SplatAD}
+\subsection{Sensor evaluation and metric definitions}
+SplatAD renders held-out TOP-LiDAR scans, predicts intensity and ray-drop
+probability, and reconstructs a return cloud in sensor coordinates. We compare
+predicted returns $P$ and observed returns $Q$ in metres using squared symmetric
+Chamfer distance:
+\begin{equation}
+\operatorname{CD}_2(P,Q)=\frac{1}{|P|}\sum_{p\in P}\min_{q\in Q}\|p-q\|_2^2
++\frac{1}{|Q|}\sum_{q\in Q}\min_{p\in P}\|q-p\|_2^2.
+\end{equation}
+The unit is m$^2$, not metres. Exact CPU KD-tree nearest-neighbor searches
+replace a quadratic pairwise-distance matrix for evaluation; a brute-force
+reference checks the definitions. Invalid or empty clouds fail validation.
+
+Depth MAE and RMSE compare rendered ranges on observed returning rays,
+including rays the model predicts as dropped. Intensity is min/max-normalized
+per scan. The reported RMSE first averages per-scan RMSE within a scene and
+then across scenes; it is not a pooled global RMSE. This evaluation does not
+provide equivalent LiDAR-synthesis scores for StreetGS or EmerNeRF.
+
+\clearpage
+\subsection{LiDAR results and geometry}
+\begin{table}[H]
+\centering
+\caption{SplatAD held-out LiDAR results, averaged within each scene. Scene 090
+uses its diagnostic repeat. Depth metrics have units of metres.}
+\label{tab:lidar}
+\begin{tabular}{lrrrr}
+\toprule Scene & CD$_2$ (m$^2$) $\downarrow$ & MAE (m) $\downarrow$ & RMSE (m) $\downarrow$ & FPS $\uparrow$ \\
+\midrule
+\LidarRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across the eight scenes, intensity RMSE is 0.00861 on the normalized scale and
+ray-drop accuracy is 94.96\%. We also retain the upstream target-count-normalized
+Chamfer variant, 0.4775~m$^2$; it uses a different denominator when cloud sizes
+differ and must not be substituted for the 0.4739~m$^2$ symmetric definition.
+Ray-drop accuracy alone does not establish geometric quality or balanced
+performance on returning and missing beams.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{lidar_181.pdf}
+\caption{Top-down LiDAR geometry for held-out scene 181, frame 160. Every tenth
+point is displayed with identical axes and height coloring; quantitative
+metrics use the full clouds. The view is limited to $\pm80$~m for readability.}
+\label{fig:lidar}
+\end{figure}
+
+The central road structure is recovered, but some distant observed returns are
+missing or shortened in the prediction. Scene 181 has the highest mean
+Chamfer distance, 1.5972~m$^2$, and RMSE, 4.4389~m, despite strong RGB scores.
+Its geometric example illustrates that good camera reconstruction does not
+guarantee accurate sparse long-range returns. Across all scenes, MAE of 0.5731~m
+with RMSE of 3.0506~m is consistent with a tail of larger range errors; we have
+not performed a range-binned attribution or isolated those errors to a specific
+physical cause.
+
+\clearpage
+\section{Failure analysis and limitations}
+\subsection{Scene 090 numerical failure and recovery}
+The initial SplatAD run completed its iteration budget but failed held-out
+LiDAR evaluation. Its last finite logged total loss was 0.02101 at step
+23,400; the first logged NaN was at 23,450. With logging every 50 steps, the
+exact failing update cannot be recovered. The final checkpoint had nonfinite
+Gaussian parameters, LiDAR decoder weights, learned motion parameters and
+optimizer moments. At held-out frame 4, all 327,680 ray-drop logits were NaN,
+producing an empty predicted cloud against 152,459 finite target points.
+The metric rejected the result rather than assigning a zero error.
+
+An input audit found all 103 cached scans finite, with valid return masks,
+normalized intensities, bounded point-time offsets, finite poses and positive
+actor dimensions. Independent reprojection with the official Waymo SDK checked
+all 169,600 beams in frames 0, 4, 50 and 102. Returned coordinates agreed with
+the cache within $4.17\times10^{-6}$~m. This supports the sampled geometry
+conversion; it does not prove every adapter operation or frame is correct.
+
+The native trainer lacked an explicit finite-loss stop and continued updating
+after corruption. A separate diagnostic repeat retained the inputs, seed,
+training hyperparameters and 30,000-update budget, adding stage-wise finite
+checks and backward anomaly detection near the original failure window.
+It completed without reproducing the failure, then passed all 25 held-out
+RGB/LiDAR pairs. Its metrics are explicitly used for scene 090 in this report;
+the original failed run and checkpoint remain preserved. We did not search
+multiple seeds for the best score. The original triggering operation remains
+unknown, and recovery does not remove this observed stability issue.
+
+\subsection{Other limits on interpretation}
+EmerNeRF scene 026 showed large flow norms and cycle loss, but finite final
+RGB scores. We retain it in the averages and do not infer reliable scene flow
+without ground-truth flow evaluation. The visible moving-vehicle artifacts in
+other sampled scenes also warrant inspection beyond whole-image metrics.
+
+StreetGS uses predicted object tracks, SplatAD uses ground-truth cuboids and
+different sensor corrections, and EmerNeRF does not use those tracks.
+Therefore, the ranking reflects our full configurations, not an isolated
+architectural effect. The models receive the same iteration budget, not equal
+wall time or guaranteed convergence. SplatAD's diagnostic training overhead
+prevents a fair eight-scene training-time mean. FPS can vary with host sharing
+and allocation, and these values should not be compared directly with a
+paper's FPS obtained on different hardware or sensor protocols.
+
+All original runs use one seed; the scene 090 repeat is a diagnostic recovery,
+not a repeated-seed study. We report no confidence intervals or significance
+claim for the small LPIPS gap. Visual assessment is sampled, not exhaustive,
+and novel traffic layouts and arbitrary camera trajectories remain unevaluated.
+
+\section{Conclusion}
+In this experiment, StreetGS offers the strongest mean PSNR/SSIM and RGB speed,
+while SplatAD achieves a slightly lower LPIPS and adds joint LiDAR synthesis.
+EmerNeRF is slower and shows local dynamic-object artifacts in the reviewed
+views. StreetGS's explicit actor representation supports reproducible removal
+and translation without modifying the checkpoint. LiDAR evaluation reveals
+long-range limitations that RGB scores do not expose. The scene 090 failure
+also demonstrates why numerical checks and preserved failure records matter.
+Input-controlled ablations, repeated seeds and broader artifact assessment
+remain future work.
+
+\clearpage
+\section{Implementation and reproducibility}
+The repository contains scene configurations, exact split IDs, data adapters,
+Slurm launchers, editing and evaluation scripts. Upstream model architectures,
+training losses and native renderers are reused with their original licenses.
+Table~\ref{tab:sources} identifies the pinned method sources.
+
+\begin{table}[H]
+\centering
+\caption{Upstream code reused in the experiments. Full revisions and environment
+pins are recorded in the repository protocols and submodule metadata.}
+\label{tab:sources}
+\small
+\begin{tabular}{lll}
+\toprule Method & Repository & Revision prefix \\
+\midrule
+StreetGS & \texttt{zju3dv/street\_gaussians} & \texttt{c343613} \\
+EmerNeRF & \texttt{NVlabs/EmerNeRF} & \texttt{8c051d7} \\
+SplatAD & \texttt{georghess/neurad-studio} & \texttt{8ba9b51} \\
+LiDAR kernels & \texttt{carlinds/splatad} & \texttt{6e31ad7} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our additions are the matched Waymo adapters and fixed splits, experiment
+controllers, the StreetGS held-out-coloring exclusion, EmerNeRF input matching,
+SplatAD Waymo sensor support, target-only vehicle translation, and exact
+KD-tree LiDAR evaluation. Removal reuses StreetGS's existing exclusion mechanism.
+GroundingDINO and SAM are reused for sky-mask preparation.
+
+The root README gives setup, data preparation and run commands. Quantitative
+sources are:
+\begin{itemize}
+\item Common RGB: \path{reports/three_method_comparison.json}.
+\item LiDAR and recovery: \path{reports/splatad_benchmark_recovered_summary.json}.
+\item Edit checks: \path{reports/object_editing_validation.json}.
+\end{itemize}
+Figures use actual saved renders and predicted/target point clouds; the
+selected camera IDs and crop bounds are stated in their captions.
+
+\section{Team contributions}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\linewidth}{llX}
+\toprule Name & Student ID & Contribution \\
+\midrule
+Dhana Kresnawijaya & 12312032 & \rule{0pt}{24pt} \\
+Vincent Ma & 12310504 & \rule{0pt}{24pt} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{thebibliography}{9}
+\small
+\bibitem{streetgs}
+Y. Yan et al.\ \emph{Street Gaussians: Modeling Dynamic Urban Scenes with
+Gaussian Splatting}. ECCV, 2024.\\
+\url{https://arxiv.org/abs/2401.01339}
+
+\bibitem{emernerf}
+J. Yang et al.\ \emph{EmerNeRF: Emergent Spatial-Temporal Scene Decomposition
+via Self-Supervision}. ICLR, 2024.\\
+\url{https://arxiv.org/abs/2311.02077}
+
+\bibitem{splatad}
+G. Hess, C. Lindstr\"om, M. Fatemi, C. Petersson, and L. Svensson.
+\emph{SplatAD: Real-Time Lidar and Camera Rendering with 3D Gaussian Splatting
+for Autonomous Driving}. CVPR, 2025.\\
+\url{https://arxiv.org/abs/2411.16816}
+
+\bibitem{waymo}
+P. Sun et al.\ \emph{Scalability in Perception for Autonomous Driving:
+Waymo Open Dataset}. CVPR, 2020.\\
+\href{https://openaccess.thecvf.com/content_CVPR_2020/html/Sun_Scalability_in_Perception_for_Autonomous_Driving_Waymo_Open_Dataset_CVPR_2020_paper.html}{CVPR open-access proceedings.}
+\end{thebibliography}
+\end{document}
