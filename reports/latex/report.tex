@@ -16,6 +16,7 @@
 \renewcommand{\arraystretch}{1.12}
 \graphicspath{{figures/}}
 \input{results.tex}
+\input{stats.tex}
 
 \begin{document}
 \begin{center}
@@ -182,7 +183,29 @@ highest PSNR on scenes 006, 026, 105 and 181; SplatAD leads on 108, 134 and
 150; EmerNeRF leads on 090. The overall average should not be read as uniform
 superiority on every sequence.
 
-\clearpage
+\begin{table}[H]
+\centering
+\caption{Paired per-scene differences with exact percentile-bootstrap 95\%
+intervals over the eight scenes. The last column counts scenes where the first
+method is better. Lower LPIPS is better.}
+\label{tab:stats}
+\small
+\begin{tabular}{llrrr}
+\toprule Comparison & Metric & Mean difference & 95\% interval & Better on \\
+\midrule
+\StatsRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The intervals in Table~\ref{tab:stats} resample scenes, so they describe variation
+between scenes rather than between training seeds. They are likely too narrow
+with only eight scenes and are not corrected for the six comparisons. StreetGS
+leads EmerNeRF on all three metrics with intervals that exclude zero. Against
+SplatAD, the PSNR and LPIPS intervals include zero and the SSIM interval only
+narrowly excludes it, so these results do not clearly separate the two methods.
+The SplatAD rows also retain its input differences and the recovered scene 090 run.
+
 \subsection{Rendered views and local artifacts}
 \begin{figure}[H]
 \centering
@@ -363,8 +386,8 @@ and allocation, and these values should not be compared directly with a
 paper's FPS obtained on different hardware or sensor protocols.
 
 All original runs use one seed; the scene 090 repeat is a diagnostic recovery,
-not a repeated-seed study. We report no confidence intervals or significance
-claim for the small LPIPS gap. Visual assessment is sampled, not exhaustive,
+not a repeated-seed study. The intervals in Table~\ref{tab:stats} cover variation
+between scenes only, and we make no significance claim for the small LPIPS gap. Visual assessment is sampled, not exhaustive,
 and novel traffic layouts and arbitrary camera trajectories remain unevaluated.
 
 \section{Conclusion}
@@ -414,6 +437,8 @@ sources are:
 \item Common RGB: \path{reports/three_method_comparison.json}.
 \item LiDAR and recovery: \path{reports/splatad_benchmark_recovered_summary.json}.
 \item Edit checks: \path{reports/object_editing_validation.json}.
+\item Table and figure scripts: \path{scripts/report_tables.py} and
+\path{scripts/plot_per_scene_psnr.py}.
 \end{itemize}
 Figures use actual saved renders and predicted/target point clouds; the
 selected camera IDs and crop bounds are stated in their captions.
