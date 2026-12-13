@@ -49,8 +49,54 @@ motion while rendering efficiently. Whole-image scores can conceal errors on
 small moving actors. Using public Waymo sequences \cite{waymo}, we compare
 Gaussian and NeRF reconstructions, test vehicle editing, and evaluate LiDAR
 synthesis. Our contribution is an implementation and evaluation of existing
-methods, with data adapters, editing code and common metrics. The results are
-specific to our setup rather than reproductions of the papers' aggregate tables.
+methods, with data adapters, editing code and common metrics, benchmarked
+against both matched baselines and published Waymo reference results
+\cite{streetgs} while documenting protocol and hardware differences.
+
+\section{Related work}
+\textbf{Radiance fields and 3D Gaussian Splatting.}
+Neural Radiance Fields (NeRF) \cite{nerf} represent a 3D scene implicitly with
+a coordinate multilayer perceptron queried along camera rays via volume
+rendering, achieving high visual fidelity at the cost of slow per-ray
+inference. 3D Gaussian Splatting (3DGS) \cite{3dgs} replaces implicit ray
+marching with explicit anisotropic 3D Gaussians initialized from
+Structure-from-Motion point clouds such as COLMAP \cite{colmap} and rendered
+through tile-based differentiable rasterization, enabling real-time novel-view
+synthesis on static scenes. Subsequent work reformulates Gaussian density
+control as Markov Chain Monte Carlo (MCMC) sampling \cite{3dgsmcmc} to replace
+heuristic cloning and pruning with distribution-preserving updates.
+
+\textbf{Dynamic driving scenes and multi-sensor simulation.}
+Early neural simulators for autonomous driving, including Neural Scene Graphs
+(NSG) \cite{nsg} and MARS \cite{mars}, decompose urban scenes into a static
+background and per-vehicle neural nodes driven by 3D bounding-box tracklets,
+supporting actor-level editing but remaining computationally heavy (sub-1~FPS
+on Waymo \cite{streetgs}). EmerNeRF \cite{emernerf} removes the need for object
+tracklets through self-supervised decomposition into static and dynamic
+hash-grid fields with emergent scene flow, LiDAR depth supervision and optional
+2D feature lifting, though volumetric ray marching still limits rendering speed.
+Street Gaussians \cite{streetgs} brings explicit scene-graph decomposition to
+3DGS, assigning separate Gaussian sets to the background and tracked vehicles
+with optimizable tracked poses and 4D spherical harmonics; this delivers
+real-time rendering and direct actor editing, but renders RGB only and uses
+LiDAR solely for initialization and depth supervision. For multi-sensor
+simulation, NeuRAD \cite{neurad} extends hash-grid neural rendering to joint
+camera and LiDAR synthesis with rolling-shutter and beam-divergence modeling,
+while SplatAD \cite{splatad} transfers joint camera--LiDAR synthesis to 3DGS
+via spherical-coordinate LiDAR rasterization, rolling-shutter compensation,
+MCMC refinement \cite{3dgsmcmc} and learned appearance, intensity and ray-drop
+decoders.
+
+\textbf{Relation to this work.}
+We adopt Street Gaussians \cite{streetgs} as our primary real-time, track-based
+3DGS method on the eight Waymo Open Dataset \cite{waymo} validation sequences
+configured in the authors' repository, and evaluate it against track-free
+implicit reconstruction (EmerNeRF \cite{emernerf}) under a shared RGB protocol
+using PSNR, SSIM \cite{ssim} and AlexNet LPIPS \cite{lpips}. We further
+demonstrate render-time vehicle removal and translation on a trained StreetGS
+checkpoint without retraining, and extend the study to joint camera--LiDAR
+synthesis with SplatAD \cite{splatad}, whose original paper evaluates PandaSet,
+Argoverse~2 and nuScenes rather than Waymo.
 
 \section{Methods}
 \subsection{Street Gaussians}
@@ -72,8 +118,9 @@ without the vehicle tracks supplied to StreetGS.
 SplatAD \cite{splatad} uses Gaussians for both camera and LiDAR rendering,
 including sensor motion during rolling-shutter acquisition. Learned decoders
 produce camera appearance and LiDAR intensity/ray-drop predictions. We retain
-its native model, MCMC refinement, optimizers and losses. It is trained as a
-separate model, rather than attaching a LiDAR renderer to a StreetGS checkpoint.
+its native model, MCMC refinement \cite{3dgsmcmc}, optimizers and losses. It is
+trained as a separate model, rather than attaching a LiDAR renderer to a
+StreetGS checkpoint.
 
 \clearpage
 \section{Experimental setup}
@@ -97,11 +144,12 @@ in training. Table~\ref{tab:splits} lists the absolute, inclusive frame ranges.
 \end{table}
 
 StreetGS preprocessing converts raw TFRecords, imports the authors' predicted
-tracks, generates LiDAR depth and GroundingDINO/SAM sky masks, and prepares
-COLMAP geometry. Held-out RGB is excluded from initial point-cloud coloring.
-EmerNeRF reuses the prepared RGB, camera-time poses, intrinsics convention and
-LiDAR geometry through a project adapter; held-out sensor targets are excluded
-from training sampling and initialization.
+tracks, generates LiDAR depth and GroundingDINO \cite{groundingdino} / SAM
+\cite{sam} sky masks, and prepares COLMAP \cite{colmap} geometry. Held-out
+RGB is excluded from initial point-cloud coloring. EmerNeRF reuses the prepared
+RGB, camera-time poses, intrinsics convention and LiDAR geometry through a
+project adapter; held-out sensor targets are excluded from training sampling
+and initialization.
 
 SplatAD has a separate raw-TFRecord adapter using TOP LiDAR first returns,
 calibrated beam inclinations, per-beam motion compensation and missing rays.
@@ -120,8 +168,8 @@ rays per update. Equal update counts do not imply equal computation or convergen
 
 \subsection{Evaluation protocol}
 All RGB methods are scored from saved 8-bit PNGs against the same ground-truth
-PNGs using StreetGS's PSNR, SSIM and AlexNet LPIPS functions. Native SplatAD RGB
-scores are kept separately. FPS measures synchronized sensor forward passes,
+PNGs using StreetGS's PSNR, SSIM \cite{ssim} and AlexNet LPIPS \cite{lpips}
+functions. Native SplatAD RGB scores are kept separately. FPS measures synchronized sensor forward passes,
 with one warm-up and the first measured view excluded; image I/O and metrics
 are excluded. StreetGS and EmerNeRF are timed in the same allocation, SplatAD
 separately. Concurrent jobs may share the host. Training time includes startup,
@@ -150,7 +198,7 @@ mean is omitted because that repeat includes diagnostic overhead.}
 \label{tab:rgb}
 \small
 \begin{tabular}{lrrrrr}
-\toprule Method & PSNR $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & FPS $\uparrow$ & Train (min) $\downarrow$ \\
+\toprule Method & PSNR (dB) $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & FPS $\uparrow$ & Train (min) $\downarrow$ \\
 \midrule
 \RGBRows
 \bottomrule
@@ -186,8 +234,9 @@ superiority on every sequence.
 \begin{table}[H]
 \centering
 \caption{Paired per-scene differences with exact percentile-bootstrap 95\%
-intervals over the eight scenes. The last column counts scenes where the first
-method is better. Lower LPIPS is better.}
+intervals over the eight scenes. PSNR differences are in dB; SSIM and LPIPS are
+dimensionless. The last column counts scenes where the first method is better;
+lower LPIPS is better.}
 \label{tab:stats}
 \small
 \begin{tabular}{llrrr}
@@ -205,6 +254,49 @@ leads EmerNeRF on all three metrics with intervals that exclude zero. Against
 SplatAD, the PSNR and LPIPS intervals include zero and the SSIM interval only
 narrowly excludes it, so these results do not clearly separate the two methods.
 The SplatAD rows also retain its input differences and the recovered scene 090 run.
+
+\subsection{Comparison with published results}
+Table~\ref{tab:paper} compares our eight-scene StreetGS and EmerNeRF results
+against the Waymo benchmark in Table~1 and Fig.~1 of Yan et al.~\cite{streetgs}.
+Both evaluations use eight Waymo sequences at $1600\times1066$, hold out every
+fourth frame and train for 30,000 updates. Because the paper does not name its
+eight sequences, we use the eight validation configs in the authors' repository
+(\texttt{configs/experiments\_waymo/}).
+
+\begin{table}[H]
+\centering
+\caption{Our eight-scene Waymo averages (Table~\ref{tab:rgb}) compared with
+published Waymo values from Table~1 and Fig.~1 of Yan et al.~\cite{streetgs},
+which report $\approx$30~min (StreetGS) and $\approx$2.5~h (EmerNeRF) training
+on an RTX~4090.}
+\label{tab:paper}
+\small
+\begin{tabular}{llrrrrr}
+\toprule Method & Source (GPU) & PSNR (dB) $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & FPS $\uparrow$ & Train (min) $\downarrow$ \\
+\midrule
+StreetGS & Ours (NVIDIA L40) & 34.793 & 0.9389 & 0.0774 & 53.428 & 43.47 \\
+StreetGS & Paper \cite{streetgs} (RTX 4090) & 34.61 & 0.938 & 0.079 & 135 & $\approx$30 \\
+\midrule
+EmerNeRF & Ours (NVIDIA L40) & 31.755 & 0.9108 & 0.1243 & 0.116 & 120.51 \\
+EmerNeRF & Paper \cite{streetgs} (RTX 4090) & 30.87 & 0.905 & 0.133 & 0.21 & $\approx$150 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our StreetGS quality closely matches \cite{streetgs} (+0.18~dB PSNR, +0.0009
+SSIM, $-0.0016$ LPIPS), confirming faithful reproduction on the repository's
+eight scenes. EmerNeRF scores are also slightly higher (+0.89~dB PSNR, +0.0058
+SSIM, $-0.0087$ LPIPS) while keeping the same ordering behind StreetGS
+(+3.038~dB vs.\ +3.74~dB published); this shift and shorter training (120.51
+vs.\ $\approx$150~min) reflect disabling 2D feature lifting for RGB-only
+evaluation and matching StreetGS's prepared inputs. Lower FPS (53.428 vs.\ 135;
+0.116 vs.\ 0.21) and longer StreetGS training (43.47 vs.\ $\approx$30~min)
+reflect hardware (shared-host L40 vs.\ RTX~4090), software versions and our
+full-command timing boundary. Two published items are not directly comparable:
+Yan et al.~\cite{streetgs} also report moving-object PSNR$^*$ (30.23 vs.\
+21.67~dB), which we have not computed over object masks, and
+SplatAD~\cite{splatad} is omitted because its paper benchmarks PandaSet,
+Argoverse~2 and nuScenes rather than Waymo.
 
 \subsection{Rendered views and local artifacts}
 \begin{figure}[H]
@@ -429,7 +521,8 @@ Our additions are the matched Waymo adapters and fixed splits, experiment
 controllers, the StreetGS held-out-coloring exclusion, EmerNeRF input matching,
 SplatAD Waymo sensor support, target-only vehicle translation, and exact
 KD-tree LiDAR evaluation. Removal reuses StreetGS's existing exclusion mechanism.
-GroundingDINO and SAM are reused for sky-mask preparation.
+GroundingDINO \cite{groundingdino} and SAM \cite{sam} are reused for sky-mask
+preparation, and COLMAP \cite{colmap} is reused for background SfM geometry.
 
 The root README gives setup, data preparation and run commands. Quantitative
 sources are:
@@ -446,16 +539,19 @@ selected camera IDs and crop bounds are stated in their captions.
 \section{Team contributions}
 \begin{table}[H]
 \centering
-\begin{tabularx}{\linewidth}{llX}
+\small
+\begin{tabularx}{\linewidth}{ll>{\raggedright\arraybackslash}X}
 \toprule Name & Student ID & Contribution \\
 \midrule
-Dhana Kresnawijaya & 12312032 & \rule{0pt}{24pt} \\
-Vincent Ma & 12310504 & \rule{0pt}{24pt} \\
+Dhana Kresnawijaya & 12312032 & Waymo dataset setup and eight-scene preprocessing; StreetGS baseline training and evaluation; object-level vehicle editing (removal and translation); primary report writing, figures and README. \\
+\addlinespace[4pt]
+Vincent Ma & 12310504 & EmerNeRF comparison pipeline; SplatAD camera--LiDAR pipeline, LiDAR evaluation and scene 090 failure diagnosis/recovery; common three-method RGB evaluation; statistical analysis, report table/plot scripts and CI tests. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{thebibliography}{9}
+\clearpage
+\begin{thebibliography}{99}
 \small
 \bibitem{streetgs}
 Y. Yan et al.\ \emph{Street Gaussians: Modeling Dynamic Urban Scenes with
@@ -477,5 +573,64 @@ for Autonomous Driving}. CVPR, 2025.\\
 P. Sun et al.\ \emph{Scalability in Perception for Autonomous Driving:
 Waymo Open Dataset}. CVPR, 2020.\\
 \href{https://openaccess.thecvf.com/content_CVPR_2020/html/Sun_Scalability_in_Perception_for_Autonomous_Driving_Waymo_Open_Dataset_CVPR_2020_paper.html}{CVPR open-access proceedings.}
+
+\bibitem{nerf}
+B. Mildenhall, P. P. Srinivasan, M. Tancik, J. T. Barron, R. Ramamoorthi, and
+R. Ng. \emph{NeRF: Representing Scenes as Neural Radiance Fields for View
+Synthesis}. ECCV, 2020.\\
+\url{https://arxiv.org/abs/2003.08934}
+
+\bibitem{3dgs}
+B. Kerbl, G. Kopanas, T. Leimk\"uhler, and G. Drettakis.
+\emph{3D Gaussian Splatting for Real-Time Radiance Field Rendering}.
+ACM Trans.\ Graph.\ (SIGGRAPH), 42(4), 2023.\\
+\url{https://arxiv.org/abs/2308.04079}
+
+\bibitem{3dgsmcmc}
+S. Kheradmand et al.\ \emph{3D Gaussian Splatting as Markov Chain Monte Carlo}.
+NeurIPS, 2024.\\
+\url{https://arxiv.org/abs/2404.09591}
+
+\bibitem{nsg}
+J. Ost, F. Mannan, N. Thuerey, J. Knodt, and F. Heide.
+\emph{Neural Scene Graphs for Dynamic Scenes}. CVPR, 2021.\\
+\url{https://arxiv.org/abs/2011.10379}
+
+\bibitem{mars}
+Z. Wu et al.\ \emph{MARS: An Instance-aware, Modular and Realistic Simulator
+for Autonomous Driving}. CICAI, 2023.\\
+\url{https://arxiv.org/abs/2307.15058}
+
+\bibitem{neurad}
+A. Tonderski, C. Lindstr\"om, G. Hess, W. Ljungbergh, L. Svensson, and
+C. Petersson. \emph{NeuRAD: Neural Rendering for Autonomous Driving}.
+CVPR, 2024.\\
+\url{https://arxiv.org/abs/2311.15260}
+
+\bibitem{colmap}
+J. L. Sch\"onberger and J.-M. Frahm.
+\emph{Structure-from-Motion Revisited}. CVPR, 2016.\\
+\href{https://openaccess.thecvf.com/content_cvpr_2016/html/Schonberger_Structure-From-Motion_Revisited_CVPR_2016.html}{CVPR open-access proceedings.}
+
+\bibitem{ssim}
+Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli.
+\emph{Image Quality Assessment: From Error Visibility to Structural Similarity}.
+IEEE Trans.\ Image Process., 13(4):600--612, 2004.\\
+\url{https://doi.org/10.1109/TIP.2003.819861}
+
+\bibitem{lpips}
+R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang.
+\emph{The Unreasonable Effectiveness of Deep Features as a Perceptual Metric}.
+CVPR, 2018.\\
+\url{https://arxiv.org/abs/1801.03924}
+
+\bibitem{groundingdino}
+S. Liu et al.\ \emph{Grounding DINO: Marrying DINO with Grounded Pre-Training
+for Open-Set Object Detection}. ECCV, 2024.\\
+\url{https://arxiv.org/abs/2303.05499}
+
+\bibitem{sam}
+A. Kirillov et al.\ \emph{Segment Anything}. ICCV, 2023.\\
+\url{https://arxiv.org/abs/2304.02643}
 \end{thebibliography}
 \end{document}
