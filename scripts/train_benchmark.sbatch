@@ -15,7 +15,7 @@ cd "$SLURM_SUBMIT_DIR"
 root="$PWD"
 phase="$1"
 shift
-case "$phase" in pilot|full) ;; *) echo 'Expected pilot or full' >&2; exit 1 ;; esac
+case "$phase" in pilot|full|fixed_tracks) ;; *) echo 'Expected pilot, full or fixed_tracks' >&2; exit 1 ;; esac
 logs="$root/outputs/logs/benchmark-training"
 mkdir -p "$logs" "$root/outputs/metrics"
 export PATH="$root/scripts:$HOME/miniconda3/envs/ai206-streetgs/bin:$HOME/cuda-11.7/bin:$PATH"
@@ -63,9 +63,23 @@ for scene in "$@"; do
   fi
   prefix="$phase.$scene"
   if [ -f "$logs/$prefix.complete" ]; then continue; fi
+  extra_options=()
+  if [ "$phase" = fixed_tracks ]; then
+    # Keep the original initialization. ActorPose has no optimizer to serialize
+    # in non-final checkpoints when track refinement is disabled.
+    test "$(df -Pk outputs | awk 'END {print $4}')" -gt 10485760
+    model_path="$root/outputs/checkpoints/fixed_tracks_$scene"
+    mkdir -p "$model_path"
+    for folder in colmap input_ply; do
+      test -d "$root/outputs/checkpoints/$run/$folder"
+      ln -sfnT "$root/outputs/checkpoints/$run/$folder" "$model_path/$folder"
+    done
+    extra_options=(model.nsg.opt_track False)
+    train_options=(train.checkpoint_iterations '[30000]')
+  fi
   options=(--config "$root/third_party/street_gaussians/configs/experiments_waymo/$run.yaml" \
     source_path "$root/data/processed/waymo/validation/$scene" model_path "$model_path" \
-    record_dir "$logs/$prefix.tensorboard" gpus '[-1]')
+    record_dir "$logs/$prefix.tensorboard" gpus '[-1]' "${extra_options[@]}")
   python tests/validate_baseline_split.py "${options[@]}"
   printf 'RUNNING: %s scene %s training to %s iterations, job %s\n' "$phase" "$scene" "$iterations" "$SLURM_JOB_ID" > "$logs/$prefix.status"
   train_start=$SECONDS
@@ -90,6 +104,8 @@ logs=Path('outputs/logs/benchmark-training')
 prefix=f'{phase}.{scene}'
 checkpoint=torch.load(model/'trained_model'/f'iteration_{iterations}.pth',map_location='cpu')
 assert checkpoint['iter']==iterations
+if phase=='fixed_tracks':
+    assert not checkpoint['actor_pose']
 scores=json.loads((model/'results_test.json').read_text())[f'ours_{iterations}']
 assert all(math.isfinite(scores[k]) for k in ['PSNR','SSIM','LPIPS'])
 render_log=(logs/f'{prefix}.render.log').read_text()
@@ -105,7 +121,7 @@ scores.update(scene=scene,phase=phase,iterations=iterations,
               render_protocol='upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host',
               train_elapsed_seconds=int((logs/f'{prefix}.train_seconds').read_text()),
               gpu=torch.cuda.get_device_name(0),job_id=os.environ['SLURM_JOB_ID'])
-destination=f'waymo_val_{scene}' if phase=='full' else f'benchmark_pilot_{scene}'
+destination={'full':'waymo_val','pilot':'benchmark_pilot','fixed_tracks':'fixed_tracks'}[phase]+'_'+scene
 Path(f'outputs/metrics/{destination}.json').write_text(json.dumps(scores,indent=2)+'\n')
 print(json.dumps(scores,indent=2))
 PY
