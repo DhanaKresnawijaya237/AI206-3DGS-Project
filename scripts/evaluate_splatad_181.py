@@ -19,9 +19,11 @@ from nerf_scene import SCENES, scene_split
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=['pilot', 'full'])
+    parser.add_argument('phase', choices=['pilot', 'full', 'diagnostic-first-failure'])
     parser.add_argument('--scene', choices=SCENES, default='181')
     args = parser.parse_args()
+    if args.phase == 'diagnostic-first-failure' and args.scene != '090':
+        parser.error('The diagnostic repeat is specific to scene 090')
     config_path = ROOT / f'outputs/checkpoints/splatad_waymo{args.scene}/splatad/{args.phase}/config.yml'
     config, pipeline, checkpoint, step = eval_setup(config_path)
     assert torch.cuda.get_device_name(0) == 'NVIDIA L40'

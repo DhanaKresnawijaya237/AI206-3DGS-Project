@@ -70,11 +70,6 @@ PyTorch anomaly detection is enabled from step 22,000 to obtain a backward
 stack if the failure recurs. It stops on the first detected nonfinite value.
 CUDA nondeterminism means the original failure need not recur at the same step.
 
-The run was observed RUNNING on an L40 and had reached step 300.
-It is submitted through remote tmux `ai206-splatad-recovery` and Slurm, so
-it survives a laptop disconnect. Original benchmark outputs are preserved.
-Scenes 108 and 150 continue independently in job 97150.
-
 Server evidence paths, relative to the project root:
 
 - `outputs/logs/splatad-benchmark/recovery/090_checkpoint_audit.json`
@@ -84,9 +79,11 @@ Server evidence paths, relative to the project root:
 - `outputs/renders/splatad_090/full/000004_lidar_failure.npz`
 - `outputs/checkpoints/splatad_waymo090/splatad/diagnostic-first-failure/`
 
-The read-only audits and trace scripts are preserved under `outputs/` on the
-server. At launch, the diagnostic repeat was kept separate from benchmark
-results pending successful evaluation.
+The [checkpoint audit](../scripts/diagnose_splatad_090.py),
+[SDK comparison](../scripts/check_splatad_090_sdk.py) and
+[instrumented training script](../scripts/trace_splatad_090.py) are versioned.
+The [README](../README.md#scene-090-checks) gives commands for the checks and
+the separate repeat.
 
 ## Completion update, November 11
 
