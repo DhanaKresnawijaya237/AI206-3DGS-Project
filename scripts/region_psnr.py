@@ -81,15 +81,35 @@ def evaluate(scene, fixed):
     return dict(scene=scene, means=scores, views=rows)
 
 
+def summarize(results):
+    total = sum(len(r['views']) for r in results)
+    eligible = sum(v['pixels']['vehicle'] > 0 for r in results for v in r['views'])
+    print(f'Moving vehicle views: {eligible}/{total}')
+    for method in results[0]['means']:
+        for region in ('full', 'vehicle', 'background'):
+            values = [r['means'][method][region] for r in results]
+            if None not in values:
+                print(method, region, mean(values))
+    if 'FixedTracks' in results[0]['means']:
+        for result in results:
+            scores = result['means']
+            if scores['StreetGS']['vehicle'] is not None:
+                gain = scores['StreetGS']['vehicle'] - scores['FixedTracks']['vehicle']
+                print(result['scene'], 'vehicle gain (dB)', gain)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fixed', action='store_true', help='also score fixed-track renders')
     parser.add_argument('scenes', nargs='*', default='006 026 090 105 108 134 150 181'.split())
     args = parser.parse_args()
     cv2.setNumThreads(1)
+    results = []
     for scene in args.scenes:
         result = evaluate(scene, args.fixed)
+        results.append(result)
         suffix = '_fixed' if args.fixed else ''
         target = ROOT / f'outputs/metrics/region_psnr_{scene}{suffix}.json'
         target.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
         print(scene, result['means'], flush=True)
+    summarize(results)
