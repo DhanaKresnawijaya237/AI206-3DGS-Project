@@ -345,7 +345,8 @@ views with nonempty vehicle regions.
 
 \begin{table}[H]\centering
 \caption{Held-out PSNR (dB) by region. SplatAD uses ground-truth actor boxes
-as model inputs. StreetGS uses predicted tracks.}
+as model inputs. StreetGS uses predicted tracks. Gains quoted in the text are
+computed before rounding.}
 \begin{tabular}{lrrr}
 \toprule Method & Full view & Moving vehicles & Background \\
 \midrule
@@ -640,9 +641,9 @@ selected camera IDs and crop bounds are stated in their captions.
 \begin{tabularx}{\linewidth}{ll>{\raggedright\arraybackslash}X}
 \toprule Name & Student ID & Contribution \\
 \midrule
-Dhana Kresnawijaya & 12312032 & Waymo dataset setup and eight-scene preprocessing; StreetGS baseline training and evaluation; object-level vehicle editing (removal and translation); primary report writing, figures and README. \\
+Dhana Kresnawijaya & 12312032 & Waymo dataset setup and eight-scene preprocessing; StreetGS baseline training and evaluation; fixed-track ablation, moving-vehicle PSNR and StreetGS failure analysis; object-level vehicle editing (removal and translation); primary report writing, figures and README. \\
 \addlinespace[4pt]
-Vincent Ma & 12310504 & EmerNeRF comparison pipeline; SplatAD camera--LiDAR pipeline, LiDAR evaluation and scene 090 failure diagnosis/recovery; common three-method RGB evaluation; statistical analysis, report table/plot scripts and CI tests. \\
+Vincent Ma & 12310504 & EmerNeRF comparison pipeline; SplatAD camera--LiDAR pipeline, LiDAR evaluation and scene 090 failure diagnosis/recovery; common three-method RGB evaluation; related work and comparison with published results; statistical analysis, report table/plot scripts and CI tests. \\
 \bottomrule
 \end{tabularx}
 \end{table}
