@@ -297,6 +297,8 @@ In a StreetGS GPU allocation, regenerate the views and references and score them
 
 ```bash
 sha256sum -c SHA256SUMS
+# Upstream checks this directory even when loading an explicit iteration.
+mkdir -p outputs/checkpoints/waymo_val_181/point_cloud
 export PYTHONPATH="$PWD/third_party/street_gaussians:$PYTHONPATH"
 opts=(--config "$PWD/third_party/street_gaussians/configs/experiments_waymo/waymo_val_181.yaml"
       source_path "$PWD/data/processed/waymo/validation/181"
