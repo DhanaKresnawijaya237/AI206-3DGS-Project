@@ -12,7 +12,9 @@ from nerf_scene import SCENES, scene_split
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--scene', choices=SCENES, default='181')
-scene_id = parser.parse_args().scene
+parser.add_argument('--full-090', action='store_true', help='Score a fresh successful SplatAD 090 full run')
+args = parser.parse_args()
+scene_id = args.scene
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'third_party/street_gaussians'))
@@ -31,7 +33,7 @@ def tensor(path):
 def main():
     split = scene_split(scene_id)
     reference = ROOT / f'outputs/checkpoints/waymo_val_{scene_id}/test/ours_30000'
-    street = next(row for row in json.loads((ROOT / 'reports/benchmark_results.json').read_text())['scenes'] if row['scene'] == scene_id)
+    street = json.loads((ROOT / f'outputs/metrics/waymo_val_{scene_id}.json').read_text())
     log_folder = ROOT / 'outputs/logs/emernerf'
     if scene_id != '181':
         log_folder /= scene_id

@@ -6,12 +6,12 @@ import numpy as np
 import torch
 
 # Reuse the existing --scene parser, StreetGS config setup and metric helpers.
-from compare_nerf_metrics import ROOT, scene_id, scene_split, tensor, psnr, ssim, lpips
+from compare_nerf_metrics import ROOT, args, scene_id, scene_split, tensor, psnr, ssim, lpips
 
 
 def main():
     split = scene_split(scene_id)
-    phase = 'diagnostic-first-failure' if scene_id == '090' else 'full'
+    phase = 'diagnostic-first-failure' if scene_id == '090' and not args.full_090 else 'full'
     folder = ROOT / f'outputs/renders/splatad_{scene_id}/{phase}'
     reference = ROOT / f'outputs/checkpoints/waymo_val_{scene_id}/test/ours_30000'
     native = json.loads((ROOT / f'outputs/metrics/splatad_{scene_id}_{phase}.json').read_text())
