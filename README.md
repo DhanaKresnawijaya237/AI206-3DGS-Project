@@ -4,6 +4,15 @@ Dynamic driving-scene reconstruction with Street Gaussians, an EmerNeRF
 comparison, object-level vehicle editing, and joint RGB/LiDAR rendering with
 SplatAD.
 
+## Evaluation downloads
+
+Sign in with a GitHub account that has read access to this private repository.
+The [evaluation release](https://github.com/DhanaKresnawijaya237/AI206-3DGS-Project/releases/tag/ai206-evaluation-v1)
+includes [SHA-256 checksums](https://github.com/DhanaKresnawijaya237/AI206-3DGS-Project/releases/download/ai206-evaluation-v1/release-sha256.txt).
+
+- [AI206-metrics.zip](https://github.com/DhanaKresnawijaya237/AI206-3DGS-Project/releases/download/ai206-evaluation-v1/AI206-metrics.zip) contains per-scene inputs for [rebuilding the report](#rebuild-the-report) without a GPU.
+- [StreetGS-181.zip](https://github.com/DhanaKresnawijaya237/AI206-3DGS-Project/releases/download/ai206-evaluation-v1/StreetGS-181.zip) contains the [scene 181 checkpoint and 40 predictions](#scene-181-evaluation-without-training). Read the included notice and agreement before use. The model and predictions are released under the [Waymo Dataset License Agreement for Non-Commercial Use](https://waymo.com/open/terms/), including its restrictions on downstream use and modification.
+
 ## Experiments
 
 | Setting | Value |
@@ -180,6 +189,37 @@ diagnostic repeat after the original run became nonfinite. Its checkpoint is
 kept separately as `diagnostic-first-failure`; the original failure is retained.
 See the [failure analysis](reports/splatad_090_diagnosis.md).
 
+### Scene 090 checks
+
+From the repository root, the first command audits the original full checkpoint,
+optimizer state, TensorBoard events and 103 prepared scans. The second compares
+raw frames 0, 4, 50 and 102 against the cache using the official Waymo SDK.
+The SDK environment used Python 3.9, TensorFlow 2.11.0 and
+`waymo-open-dataset-tf-2-11-0==1.6.0`. Change the environment paths as needed.
+
+```bash
+CUDA_VISIBLE_DEVICES="" ~/miniconda3/envs/ai206-splatad/bin/python scripts/diagnose_splatad_090.py
+CUDA_VISIBLE_DEVICES="" ~/miniconda3/envs/InvRGBL/bin/python scripts/check_splatad_090_sdk.py
+```
+
+Both checks write JSON under `outputs/logs/splatad-benchmark/recovery/`.
+The original failed checkpoint is needed to reproduce its nonfinite counts.
+The SDK check runs independently. Neither command trains a model.
+
+To reproduce the instrumented repeat in a fresh experiment directory, run the
+following in an L40 allocation after preparing SplatAD scene 090. The trace
+command starts a new 30,000-update run and refuses to overwrite earlier evidence.
+Skip it when evaluating an existing diagnostic checkpoint.
+
+```bash
+export PATH="$HOME/miniconda3/envs/ai206-splatad/bin:$HOME/cuda-11.8/bin:$PATH"
+export CUDA_HOME="$HOME/cuda-11.8" PYTHONPATH="$PWD:$PWD/third_party/neurad-studio"
+export TCNN_CUDA_ARCHITECTURES=89 TORCH_CUDA_ARCH_LIST=8.9 MAX_JOBS=4
+export OMP_NUM_THREADS=8 WANDB_MODE=disabled QT_QPA_PLATFORM=offscreen
+python -u scripts/trace_splatad_090.py
+python -u scripts/evaluate_splatad_181.py diagnostic-first-failure --scene 090
+```
+
 Detach from tmux with **Ctrl-b**, then **d**. Reconnect with
 `tmux attach -t ai206-project`.
 
@@ -255,13 +295,22 @@ vehicle and renders the original scene, removal, and translations of 0.5 m and
 
 Run from the repository root. With the committed summaries and figures, Python
 3.10+, Matplotlib and a LaTeX installation are sufficient for the following
-commands. The regional table uses the committed `regions.tex` in this path.
+commands. The regional table and fixed-track SSIM and LPIPS use
+[`diagnostics.json`](reports/diagnostics.json), `reports/fixed_tracks_*.json`
+and [the baseline results](reports/benchmark_results.json).
 
 ```bash
 python scripts/report_tables.py
 python scripts/plot_per_scene_psnr.py
 python tests/test_report_tables.py
 (cd reports/latex && pdflatex -interaction=nonstopmode -halt-on-error report.tex && pdflatex -interaction=nonstopmode -halt-on-error report.tex)
+```
+
+To verify the regional and distance breakdowns against the committed per-view
+files in `reports/`, run this from the repository root.
+
+```bash
+PYTHONPATH=scripts python -c "import json; from aggregate_results import ROOT, diagnostics; p = ROOT / 'reports'; assert diagnostics(p) == json.loads((p / 'diagnostics.json').read_text())"
 ```
 
 To rebuild the numerical summaries from the original per-scene JSON, use
