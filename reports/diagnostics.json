@@ -1,0 +1,199 @@
+{
+  "scenes": [
+    {
+      "scene": "006",
+      "means": {
+        "StreetGS_full": 35.504370489553224,
+        "StreetGS_vehicle": 31.921568692330354,
+        "StreetGS_background": 36.12262327696616,
+        "EmerNeRF_full": 31.97071376259299,
+        "EmerNeRF_vehicle": 26.40507864961524,
+        "EmerNeRF_background": 32.913223983684894,
+        "SplatAD_full": 32.11315677957102,
+        "SplatAD_vehicle": 33.892269178669025,
+        "SplatAD_background": 32.190227663436445,
+        "FixedTracks_full": 34.9854814807754,
+        "FixedTracks_vehicle": 29.591427251345394,
+        "FixedTracks_background": 36.08865892614495,
+        "near": 37.090405874736845,
+        "middle": 34.94857857663138,
+        "far": 34.74681615349542,
+        "vehicle_gain": 2.33014144098496
+      },
+      "eligible": 21
+    },
+    {
+      "scene": "026",
+      "means": {
+        "StreetGS_full": 31.891642344808652,
+        "StreetGS_vehicle": 26.426103280309853,
+        "StreetGS_background": 32.277446898308504,
+        "EmerNeRF_full": 28.37946835953451,
+        "EmerNeRF_vehicle": 17.84805964896462,
+        "EmerNeRF_background": 30.447574210063777,
+        "SplatAD_full": 31.86742520940747,
+        "SplatAD_vehicle": 27.66769392223808,
+        "SplatAD_background": 32.154280549467124,
+        "FixedTracks_full": 31.374310787861113,
+        "FixedTracks_vehicle": 24.01686569150048,
+        "FixedTracks_background": 32.18947960196364,
+        "near": 33.621666737414195,
+        "middle": 30.605109442361393,
+        "far": 29.094358530931803,
+        "vehicle_gain": 2.409237588809372
+      },
+      "eligible": 25
+    },
+    {
+      "scene": "090",
+      "means": {
+        "StreetGS_full": 31.863250869679486,
+        "StreetGS_vehicle": 22.7587882239499,
+        "StreetGS_background": 32.319540680950425,
+        "EmerNeRF_full": 31.957601415066513,
+        "EmerNeRF_vehicle": 24.3397856077027,
+        "EmerNeRF_background": 32.306406219836624,
+        "SplatAD_full": 30.06040011247206,
+        "SplatAD_vehicle": 28.40091019786546,
+        "SplatAD_background": 30.310019237165925,
+        "FixedTracks_full": 31.846978325588417,
+        "FixedTracks_vehicle": 21.294659731596244,
+        "FixedTracks_background": 32.33885124353089,
+        "near": 33.40946571204397,
+        "middle": 35.59090387204377,
+        "far": 35.352307752774436,
+        "vehicle_gain": 1.4641284923536553
+      },
+      "eligible": 12
+    },
+    {
+      "scene": "105",
+      "means": {
+        "StreetGS_full": 36.724784092402004,
+        "StreetGS_vehicle": 31.583395454462043,
+        "StreetGS_background": 37.37669431027052,
+        "EmerNeRF_full": 34.547473817931596,
+        "EmerNeRF_vehicle": 23.849679017712717,
+        "EmerNeRF_background": 36.7538025765061,
+        "SplatAD_full": 35.18218609827536,
+        "SplatAD_vehicle": 31.12996712330325,
+        "SplatAD_background": 35.72899711681001,
+        "FixedTracks_full": 36.38152666440446,
+        "FixedTracks_vehicle": 29.73073638960341,
+        "FixedTracks_background": 37.31848583584475,
+        "near": 39.054985684482496,
+        "middle": 38.832447402370384,
+        "far": 38.867570768650296,
+        "vehicle_gain": 1.8526590648586314
+      },
+      "eligible": 34
+    },
+    {
+      "scene": "108",
+      "means": {
+        "StreetGS_full": 36.87648843054822,
+        "StreetGS_vehicle": 29.956149446925902,
+        "StreetGS_background": 37.985352988873416,
+        "EmerNeRF_full": 31.52417116503291,
+        "EmerNeRF_vehicle": 19.271984011457963,
+        "EmerNeRF_background": 36.71613917408694,
+        "SplatAD_full": 37.30384455132225,
+        "SplatAD_vehicle": 31.923813505155177,
+        "SplatAD_background": 37.84136431712514,
+        "FixedTracks_full": 36.79344102171214,
+        "FixedTracks_vehicle": 28.747418018184366,
+        "FixedTracks_background": 38.05952037855339,
+        "near": 35.55502987886717,
+        "middle": 35.84150574321325,
+        "far": 32.41505842633956,
+        "vehicle_gain": 1.2087314287415367
+      },
+      "eligible": 23
+    },
+    {
+      "scene": "134",
+      "means": {
+        "StreetGS_full": 33.67012313334152,
+        "StreetGS_vehicle": 27.72142372162595,
+        "StreetGS_background": 34.30494357326359,
+        "EmerNeRF_full": 30.773233393019876,
+        "EmerNeRF_vehicle": 18.86414706477603,
+        "EmerNeRF_background": 34.817125763562515,
+        "SplatAD_full": 34.49326422989021,
+        "SplatAD_vehicle": 27.522163381811104,
+        "SplatAD_background": 35.38469673153508,
+        "FixedTracks_full": 33.14358583947821,
+        "FixedTracks_vehicle": 25.535542465659248,
+        "FixedTracks_background": 34.3114035143816,
+        "near": 34.686950652778805,
+        "middle": 32.046373617566914,
+        "far": 30.621690053402574,
+        "vehicle_gain": 2.1858812559667022
+      },
+      "eligible": 23
+    },
+    {
+      "scene": "150",
+      "means": {
+        "StreetGS_full": 33.56917468521182,
+        "StreetGS_vehicle": 29.03771436805741,
+        "StreetGS_background": 34.37246484923096,
+        "EmerNeRF_full": 28.328442136862634,
+        "EmerNeRF_vehicle": 18.6934578370525,
+        "EmerNeRF_background": 32.08130131439964,
+        "SplatAD_full": 33.99734462901173,
+        "SplatAD_vehicle": 30.260045411133074,
+        "SplatAD_background": 34.66619555162043,
+        "FixedTracks_full": 33.305433663856974,
+        "FixedTracks_vehicle": 27.68463242860845,
+        "FixedTracks_background": 34.324355624632965,
+        "near": 31.811835052336292,
+        "middle": 31.30390858612686,
+        "far": 30.896043978697282,
+        "vehicle_gain": 1.3530819394489626
+      },
+      "eligible": 25
+    },
+    {
+      "scene": "181",
+      "means": {
+        "StreetGS_full": 38.248034770272355,
+        "StreetGS_vehicle": 33.73056587379263,
+        "StreetGS_background": 38.61288807706368,
+        "EmerNeRF_full": 36.56105718372974,
+        "EmerNeRF_vehicle": 27.203364997001902,
+        "EmerNeRF_background": 37.433811161357625,
+        "SplatAD_full": 37.54169588366156,
+        "SplatAD_vehicle": 32.85739071762245,
+        "SplatAD_background": 37.934141260383754,
+        "FixedTracks_full": 37.76333365088076,
+        "FixedTracks_vehicle": 29.281381493402368,
+        "FixedTracks_background": 38.41027650250019,
+        "near": 40.85016104763533,
+        "middle": 37.85978882828677,
+        "far": 39.09032524122109,
+        "vehicle_gain": 4.44918438039026
+      },
+      "eligible": 34
+    }
+  ],
+  "means": {
+    "StreetGS_full": 34.79348360197716,
+    "StreetGS_vehicle": 29.141963632681755,
+    "StreetGS_background": 35.42149433186591,
+    "EmerNeRF_full": 31.755270154221346,
+    "EmerNeRF_vehicle": 22.05944460428546,
+    "EmerNeRF_background": 34.183673050437264,
+    "SplatAD_full": 34.06991468670146,
+    "SplatAD_vehicle": 30.456781679724703,
+    "SplatAD_background": 34.52624030344299,
+    "FixedTracks_full": 34.449261429319684,
+    "FixedTracks_vehicle": 26.985332933737496,
+    "FixedTracks_background": 35.38012895344404,
+    "near": 35.76006258003689,
+    "middle": 34.628577008575085,
+    "far": 33.885521363189056,
+    "vehicle_gain": 2.15663069894426
+  },
+  "vehicle_views": 197
+}

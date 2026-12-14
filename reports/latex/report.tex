@@ -357,8 +357,9 @@ computed before rounding.}
 
 Refinement improved mean vehicle PSNR in every scene, by 1.21 to 4.45~dB.
 The average gain was 2.16~dB on vehicles and only 0.04~dB on background
-pixels. Tracking can align vehicle observations across frames while leaving
-most background pixels unchanged. SplatAD led on vehicles despite lower
+pixels. In the native StreetGS evaluation, full-image SSIM rose from
+\FixedSSIM{} with fixed tracks to \RefinedSSIM{} with refinement, and LPIPS
+fell from \FixedLPIPS{} to \RefinedLPIPS{}. SplatAD led on vehicles despite lower
 whole-image PSNR. Its ground-truth boxes may help, but the input and
 architecture differences prevent attributing the lead to boxes alone.
 

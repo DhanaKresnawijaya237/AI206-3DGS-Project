@@ -1,0 +1,16 @@
+{
+  "SSIM": 0.9549058675765991,
+  "PSNR": 37.763328552246094,
+  "LPIPS": 0.04413560777902603,
+  "scene": "181",
+  "phase": "fixed_tracks",
+  "iterations": 30000,
+  "train_frames": 121,
+  "test_frames": 40,
+  "render_mean_ms": 14.232274813529772,
+  "render_fps": 70.26283662323326,
+  "render_protocol": "upstream synchronized held-out timing, first view excluded; concurrent jobs may share the GPU host",
+  "train_elapsed_seconds": 2120,
+  "gpu": "NVIDIA L40",
+  "job_id": "100877"
+}

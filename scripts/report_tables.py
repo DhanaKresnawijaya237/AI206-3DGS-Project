@@ -109,7 +109,8 @@ def stats_tex(folder=ROOT / 'reports'):
 
 
 def region_tex(folder):
-    scores = load(folder / 'diagnostics.json')['means']
+    data = load(folder / 'diagnostics.json')
+    scores = data['means']
     methods = ['StreetGS', 'FixedTracks', 'EmerNeRF', 'SplatAD']
     rows = []
     for method in methods:
@@ -119,7 +120,26 @@ def region_tex(folder):
             cell = f'{values[method]:.2f}'
             cells.append(r'\textbf{' + cell + '}' if values[method] == max(values.values()) else cell)
         rows.append(' & '.join(cells) + r' \\')
-    return macro('RegionRows', rows)
+    # Use the same native StreetGS evaluation for both halves of the ablation.
+    baseline = load('reports/benchmark_results.json')['scenes']
+    fixed = []
+    if [r['scene'] for r in data['scenes']] != [r['scene'] for r in baseline]:
+        raise ValueError('Ablation and baseline scene lists differ')
+    for original in baseline:
+        scene = original['scene']
+        run = load(f'reports/fixed_tracks_{scene}.json')
+        if (run['phase'] != 'fixed_tracks' or run['iterations'] != 30000
+                or any(run[k] != original[k] for k in ('scene', 'train_frames', 'test_frames'))):
+            raise ValueError(f'{scene}: inconsistent fixed-track evaluation')
+        fixed.append(run)
+    text = macro('RegionRows', rows)
+    for name, runs in [('Refined', baseline), ('Fixed', fixed)]:
+        for key in ('SSIM', 'LPIPS'):
+            value = math.fsum(r[key] for r in runs) / len(runs)
+            if not math.isfinite(value):
+                raise ValueError(f'{name}: invalid {key}')
+            text += f'\\newcommand{{\\{name}{key}}}{{{value:.4f}}}\n'
+    return text
 
 
 def main():
@@ -128,8 +148,7 @@ def main():
     args = parser.parse_args()
     folder = args.summaries.resolve() if args.summaries else ROOT / 'reports'
     files = {'results.tex': results_tex(folder), 'stats.tex': stats_tex(folder)}
-    if args.summaries:
-        files['regions.tex'] = region_tex(folder)
+    files['regions.tex'] = region_tex(folder)
     for name, text in files.items():
         (LATEX / name).write_bytes(text.encode())
         print('wrote', LATEX / name)

@@ -1,0 +1,694 @@
+{
+  "scene": "108",
+  "means": {
+    "StreetGS": {
+      "full": 36.87648843054822,
+      "vehicle": 29.956149446925902,
+      "background": 37.985352988873416
+    },
+    "EmerNeRF": {
+      "full": 31.52417116503291,
+      "vehicle": 19.271984011457963,
+      "background": 36.71613917408694
+    },
+    "SplatAD": {
+      "full": 37.30384455132225,
+      "vehicle": 31.923813505155177,
+      "background": 37.84136431712514
+    },
+    "FixedTracks": {
+      "full": 36.79344102171214,
+      "vehicle": 28.747418018184366,
+      "background": 38.05952037855339
+    }
+  },
+  "views": [
+    {
+      "frame": 24,
+      "pixels": {
+        "vehicle": 46276,
+        "background": 1659324
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 33.38740693798587,
+          "vehicle": 25.758154054322766,
+          "background": 34.01061104665524
+        },
+        "EmerNeRF": {
+          "full": 31.231043269583658,
+          "vehicle": 18.513714292535695,
+          "background": 34.18520858780602
+        },
+        "SplatAD": {
+          "full": 35.872073521997386,
+          "vehicle": 30.003964888659755,
+          "background": 36.2333288198903
+        },
+        "FixedTracks": {
+          "full": 33.25639243411898,
+          "vehicle": 25.459077868006844,
+          "background": 33.911671935953265
+        }
+      }
+    },
+    {
+      "frame": 28,
+      "pixels": {
+        "vehicle": 52003,
+        "background": 1653597
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 34.722744794474345,
+          "vehicle": 26.30760476823025,
+          "background": 35.621204990221614
+        },
+        "EmerNeRF": {
+          "full": 31.937677358045388,
+          "vehicle": 18.938893020233714,
+          "background": 35.87229759774709
+        },
+        "SplatAD": {
+          "full": 36.55784745818611,
+          "vehicle": 31.30022280362477,
+          "background": 36.89210344484269
+        },
+        "FixedTracks": {
+          "full": 34.535536523970556,
+          "vehicle": 25.008320972671548,
+          "background": 35.78838691022537
+        }
+      }
+    },
+    {
+      "frame": 32,
+      "pixels": {
+        "vehicle": 53159,
+        "background": 1652441
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 35.66209735456921,
+          "vehicle": 31.176189553384578,
+          "background": 35.92252720611606
+        },
+        "EmerNeRF": {
+          "full": 32.20277475756941,
+          "vehicle": 19.410243371549114,
+          "background": 35.96783357973926
+        },
+        "SplatAD": {
+          "full": 37.33242895724797,
+          "vehicle": 31.530139558156662,
+          "background": 37.742976193847845
+        },
+        "FixedTracks": {
+          "full": 35.208922912261656,
+          "vehicle": 26.97066714845544,
+          "background": 36.08274664270817
+        }
+      }
+    },
+    {
+      "frame": 36,
+      "pixels": {
+        "vehicle": 50140,
+        "background": 1655460
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 35.81717556402432,
+          "vehicle": 28.181755743067644,
+          "background": 36.49968314684627
+        },
+        "EmerNeRF": {
+          "full": 32.054185548952894,
+          "vehicle": 18.6618007718711,
+          "background": 36.38596027579939
+        },
+        "SplatAD": {
+          "full": 37.70454703082725,
+          "vehicle": 30.549915506276257,
+          "background": 38.29446613365623
+        },
+        "FixedTracks": {
+          "full": 35.40966886324835,
+          "vehicle": 26.051857393125356,
+          "background": 36.55016049776311
+        }
+      }
+    },
+    {
+      "frame": 40,
+      "pixels": {
+        "vehicle": 47109,
+        "background": 1658491
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 35.68661947943359,
+          "vehicle": 26.702564809478908,
+          "background": 36.63619439457569
+        },
+        "EmerNeRF": {
+          "full": 33.21057221820502,
+          "vehicle": 20.314085236008978,
+          "background": 36.443596423559896
+        },
+        "SplatAD": {
+          "full": 37.158604296675165,
+          "vehicle": 30.260051614602187,
+          "background": 37.66797141089651
+        },
+        "FixedTracks": {
+          "full": 35.611294807583846,
+          "vehicle": 25.950013561437963,
+          "background": 36.77088328454532
+        }
+      }
+    },
+    {
+      "frame": 44,
+      "pixels": {
+        "vehicle": 44973,
+        "background": 1660627
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 36.67191796838926,
+          "vehicle": 28.70508185273016,
+          "background": 37.33954460002248
+        },
+        "EmerNeRF": {
+          "full": 33.05148586997832,
+          "vehicle": 19.812613575400913,
+          "background": 36.46019198215317
+        },
+        "SplatAD": {
+          "full": 36.8818767009122,
+          "vehicle": 29.021055585864666,
+          "background": 37.5288414500113
+        },
+        "FixedTracks": {
+          "full": 36.687891966183656,
+          "vehicle": 28.225909602709038,
+          "background": 37.460494657396204
+        }
+      }
+    },
+    {
+      "frame": 48,
+      "pixels": {
+        "vehicle": 37549,
+        "background": 1668051
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 37.14381087113129,
+          "vehicle": 28.88059460293475,
+          "background": 37.740622443002614
+        },
+        "EmerNeRF": {
+          "full": 33.39969436724105,
+          "vehicle": 19.717021915154024,
+          "background": 36.43692079332065
+        },
+        "SplatAD": {
+          "full": 36.72439668569966,
+          "vehicle": 33.07639401176774,
+          "background": 36.85502975553124
+        },
+        "FixedTracks": {
+          "full": 36.93208060739788,
+          "vehicle": 27.301341785763373,
+          "background": 37.81649694101382
+        }
+      }
+    },
+    {
+      "frame": 52,
+      "pixels": {
+        "vehicle": 43450,
+        "background": 1662150
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 37.16751962811976,
+          "vehicle": 28.25997957662912,
+          "background": 38.01420359743571
+        },
+        "EmerNeRF": {
+          "full": 33.07961384618055,
+          "vehicle": 19.335787641764345,
+          "background": 36.982342573975714
+        },
+        "SplatAD": {
+          "full": 37.25325252926883,
+          "vehicle": 33.041064801733064,
+          "background": 37.44327011370966
+        },
+        "FixedTracks": {
+          "full": 37.151975078807425,
+          "vehicle": 27.717996372957565,
+          "background": 38.139161436942764
+        }
+      }
+    },
+    {
+      "frame": 56,
+      "pixels": {
+        "vehicle": 54950,
+        "background": 1650650
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 37.87308647275394,
+          "vehicle": 33.259674733168026,
+          "background": 38.1557656566541
+        },
+        "EmerNeRF": {
+          "full": 32.76662981470483,
+          "vehicle": 19.37097207096734,
+          "background": 37.913480350557485
+        },
+        "SplatAD": {
+          "full": 38.75068889693339,
+          "vehicle": 32.73906888531037,
+          "background": 39.20630846352555
+        },
+        "FixedTracks": {
+          "full": 37.32989107220418,
+          "vehicle": 29.048025727949067,
+          "background": 38.24954537077764
+        }
+      }
+    },
+    {
+      "frame": 60,
+      "pixels": {
+        "vehicle": 73914,
+        "background": 1631686
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 37.458435297817076,
+          "vehicle": 32.42478057134851,
+          "background": 37.91149463908238
+        },
+        "EmerNeRF": {
+          "full": 31.1072421700026,
+          "vehicle": 18.679164849046053,
+          "background": 37.07630806377323
+        },
+        "SplatAD": {
+          "full": 38.12768731113842,
+          "vehicle": 31.004523408690844,
+          "background": 39.03354549000331
+        },
+        "FixedTracks": {
+          "full": 36.932607787130436,
+          "vehicle": 29.27483351809967,
+          "background": 38.005325355903835
+        }
+      }
+    },
+    {
+      "frame": 64,
+      "pixels": {
+        "vehicle": 104539,
+        "background": 1601061
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 36.87258827589197,
+          "vehicle": 31.111905269646325,
+          "background": 37.738203751498084
+        },
+        "EmerNeRF": {
+          "full": 28.40526204503722,
+          "vehicle": 17.094225361820648,
+          "background": 35.79819883233263
+        },
+        "SplatAD": {
+          "full": 39.32575839095038,
+          "vehicle": 33.07797592747528,
+          "background": 40.34897405072782
+        },
+        "FixedTracks": {
+          "full": 36.515572153186866,
+          "vehicle": 29.197972988432408,
+          "background": 37.98332194787575
+        }
+      }
+    },
+    {
+      "frame": 68,
+      "pixels": {
+        "vehicle": 148295,
+        "background": 1557305
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 36.09194503619422,
+          "vehicle": 31.758948207508702,
+          "background": 36.864855663746326
+        },
+        "EmerNeRF": {
+          "full": 27.57143011919822,
+          "vehicle": 17.722253014182126,
+          "background": 35.12930659037614
+        },
+        "SplatAD": {
+          "full": 37.48757331281946,
+          "vehicle": 32.51442027025922,
+          "background": 38.47870456379197
+        },
+        "FixedTracks": {
+          "full": 33.240238592813476,
+          "vehicle": 24.606152199933465,
+          "background": 37.22026159586892
+        }
+      }
+    },
+    {
+      "frame": 72,
+      "pixels": {
+        "vehicle": 126873,
+        "background": 1578727
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 31.651856159485476,
+          "vehicle": 23.225001309287716,
+          "background": 34.484048618745206
+        },
+        "EmerNeRF": {
+          "full": 28.287299496060147,
+          "vehicle": 18.68974430409588,
+          "background": 32.87341508278199
+        },
+        "SplatAD": {
+          "full": 32.92780458130548,
+          "vehicle": 29.49433571389283,
+          "background": 33.370030608679855
+        },
+        "FixedTracks": {
+          "full": 34.36893670926233,
+          "vehicle": 30.274907501949436,
+          "background": 34.953423236791565
+        }
+      }
+    },
+    {
+      "frame": 76,
+      "pixels": {
+        "vehicle": 138027,
+        "background": 1567573
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 37.48917182357554,
+          "vehicle": 32.643976510453946,
+          "background": 38.35443091688505
+        },
+        "EmerNeRF": {
+          "full": 28.73234598020168,
+          "vehicle": 18.74666870143416,
+          "background": 35.50113583119038
+        },
+        "SplatAD": {
+          "full": 35.94101258144254,
+          "vehicle": 33.48991749042363,
+          "background": 36.241150201521734
+        },
+        "FixedTracks": {
+          "full": 36.34069217231797,
+          "vehicle": 29.47630919818211,
+          "background": 38.143169918234854
+        }
+      }
+    },
+    {
+      "frame": 80,
+      "pixels": {
+        "vehicle": 87788,
+        "background": 1617812
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 31.79586840698173,
+          "vehicle": 20.419910560046866,
+          "background": 36.89129720814063
+        },
+        "EmerNeRF": {
+          "full": 30.15961015813661,
+          "vehicle": 18.455580644915383,
+          "background": 36.16453966741555
+        },
+        "SplatAD": {
+          "full": 36.556155247610484,
+          "vehicle": 32.16932533860935,
+          "background": 36.98841186207266
+        },
+        "FixedTracks": {
+          "full": 37.768567356853836,
+          "vehicle": 30.849458164652997,
+          "background": 38.807050496415584
+        }
+      }
+    },
+    {
+      "frame": 84,
+      "pixels": {
+        "vehicle": 48029,
+        "background": 1657571
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 39.162562742024015,
+          "vehicle": 33.27141715758314,
+          "background": 39.54134594760413
+        },
+        "EmerNeRF": {
+          "full": 34.60168332166684,
+          "vehicle": 21.05759068266163,
+          "background": 38.87674549288084
+        },
+        "SplatAD": {
+          "full": 37.199339742272144,
+          "vehicle": 32.668002617024456,
+          "background": 37.43712422846014
+        },
+        "FixedTracks": {
+          "full": 38.8235236249338,
+          "vehicle": 31.48163835041371,
+          "background": 39.41905756061975
+        }
+      }
+    },
+    {
+      "frame": 88,
+      "pixels": {
+        "vehicle": 54405,
+        "background": 1651195
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 39.4982429079917,
+          "vehicle": 34.86165017678049,
+          "background": 39.78029429921305
+        },
+        "EmerNeRF": {
+          "full": 34.23528960775173,
+          "vehicle": 21.122963056155434,
+          "background": 38.69273324363688
+        },
+        "SplatAD": {
+          "full": 37.88154058121532,
+          "vehicle": 33.23672100401131,
+          "background": 38.16443412687856
+        },
+        "FixedTracks": {
+          "full": 37.05588242956478,
+          "vehicle": 25.343220120969416,
+          "background": 39.6984849418635
+        }
+      }
+    },
+    {
+      "frame": 92,
+      "pixels": {
+        "vehicle": 60586,
+        "background": 1645014
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 37.483704503997735,
+          "vehicle": 33.53776024876901,
+          "background": 37.727266233691296
+        },
+        "EmerNeRF": {
+          "full": 31.953355746229818,
+          "vehicle": 19.042018400927297,
+          "background": 36.9451807418674
+        },
+        "SplatAD": {
+          "full": 35.82579418708012,
+          "vehicle": 30.483163135509837,
+          "background": 36.231552302280214
+        },
+        "FixedTracks": {
+          "full": 37.22148516893433,
+          "vehicle": 31.996111094411994,
+          "background": 37.61126495094702
+        }
+      }
+    },
+    {
+      "frame": 96,
+      "pixels": {
+        "vehicle": 75606,
+        "background": 1629994
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 40.137529877526326,
+          "vehicle": 34.81657893701932,
+          "background": 40.65118060389554
+        },
+        "EmerNeRF": {
+          "full": 32.359577992705766,
+          "vehicle": 19.838215596071187,
+          "background": 38.98546651553162
+        },
+        "SplatAD": {
+          "full": 37.871273168779396,
+          "vehicle": 33.22462402567305,
+          "background": 38.27529804663451
+        },
+        "FixedTracks": {
+          "full": 39.70331719916277,
+          "vehicle": 33.01318145290758,
+          "background": 40.51294892067831
+        }
+      }
+    },
+    {
+      "frame": 100,
+      "pixels": {
+        "vehicle": 100940,
+        "background": 1604660
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 39.73814912435466,
+          "vehicle": 33.20530536862323,
+          "background": 40.8183828802364
+        },
+        "EmerNeRF": {
+          "full": 30.12352182720231,
+          "vehicle": 18.607506291592713,
+          "background": 37.79166128356976
+        },
+        "SplatAD": {
+          "full": 38.16407693382362,
+          "vehicle": 31.22997331009629,
+          "background": 39.39968410682205
+        },
+        "FixedTracks": {
+          "full": 38.57725306181469,
+          "vehicle": 30.58842935068381,
+          "background": 40.33583111886177
+        }
+      }
+    },
+    {
+      "frame": 104,
+      "pixels": {
+        "vehicle": 149240,
+        "background": 1556360
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 40.25523764044864,
+          "vehicle": 34.92162833403978,
+          "background": 41.399097827371435
+        },
+        "EmerNeRF": {
+          "full": 29.71636836511508,
+          "vehicle": 19.741334119872562,
+          "background": 38.17874327741207
+        },
+        "SplatAD": {
+          "full": 38.37652863836469,
+          "vehicle": 32.77558955490171,
+          "background": 39.63949831941564
+        },
+        "FixedTracks": {
+          "full": 38.960008780655166,
+          "vehicle": 32.56701828585905,
+          "background": 40.64778471904914
+        }
+      }
+    },
+    {
+      "frame": 108,
+      "pixels": {
+        "vehicle": 112374,
+        "background": 1593226
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 40.13699934859069,
+          "vehicle": 34.543643787540645,
+          "background": 41.02629555526535
+        },
+        "EmerNeRF": {
+          "full": 27.82699988979852,
+          "vehicle": 16.585427478136182,
+          "background": 36.6281238572416
+        },
+        "SplatAD": {
+          "full": 39.46641287504324,
+          "vehicle": 35.474039622814,
+          "background": 39.95462198309899
+        },
+        "FixedTracks": {
+          "full": 38.741228151133235,
+          "vehicle": 31.186900776256785,
+          "background": 40.48757108941334
+        }
+      }
+    },
+    {
+      "frame": 112,
+      "pixels": {
+        "vehicle": 32369,
+        "background": 1673231
+      },
+      "psnr": {
+        "StreetGS": {
+          "full": 36.254563686847746,
+          "vehicle": 21.01733114670187,
+          "background": 40.53456751718396
+        },
+        "EmerNeRF": {
+          "full": 37.042273026189264,
+          "vehicle": 23.79780786713671,
+          "background": 39.18181035933088
+        },
+        "SplatAD": {
+          "full": 38.60175105081857,
+          "vehicle": 31.88322154319183,
+          "background": 38.92405361757942
+        },
+        "FixedTracks": {
+          "full": 39.876176045839046,
+          "vehicle": 29.601270982411762,
+          "background": 40.77392517687885
+        }
+      }
+    }
+  ]
+}
