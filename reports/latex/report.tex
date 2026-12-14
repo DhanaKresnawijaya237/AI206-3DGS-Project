@@ -17,6 +17,7 @@
 \graphicspath{{figures/}}
 \input{results.tex}
 \input{stats.tex}
+\input{regions.tex}
 
 \begin{document}
 \begin{center}
@@ -25,7 +26,7 @@ with Street Gaussians\par}
 \vspace{8pt}
 {\large Dhana Kresnawijaya (12312032)\\Vincent Ma (12310504)\par}
 \vspace{5pt}
-AI206: 3D Visual Perception and Reconstruction\\November 2026
+AI206: 3D Visual Perception and Reconstruction\\December 2026
 \end{center}
 
 \begin{abstract}
@@ -36,9 +37,9 @@ Across 223 held-out views, a common RGB evaluator gives StreetGS 34.793 dB
 PSNR at 53.428 frames/s, EmerNeRF 31.755 dB at 0.116 frames/s, and SplatAD
 34.070 dB at 24.172 frames/s. SplatAD has the lowest mean LPIPS, 0.0733,
 and achieves squared symmetric LiDAR Chamfer distance of 0.4739~m$^2$.
-We demonstrate vehicle removal and translation without retraining and analyze
-dynamic-object artifacts, missing distant LiDAR returns, and a numerical
-training failure. The SplatAD aggregate explicitly includes a successful repeat
+Refining tracks improves PSNR by 2.16~dB on moving-vehicle boxes and by
+0.04~dB on background pixels. We demonstrate vehicle removal and translation
+without retraining. The SplatAD aggregate includes a successful repeat
 of scene 090. Sensor-input differences and the lack of repeated seeds limit
 causal and statistical conclusions.
 \end{abstract}
@@ -46,7 +47,8 @@ causal and statistical conclusions.
 \section{Introduction}
 Driving-scene reconstruction must preserve background appearance and vehicle
 motion while rendering efficiently. Whole-image scores can conceal errors on
-small moving actors. Using public Waymo sequences \cite{waymo}, we compare
+small moving actors. Does refining vehicle poses improve reconstruction
+where vehicles move? Using Waymo sequences \cite{waymo}, we compare
 Gaussian and NeRF reconstructions, test vehicle editing, and evaluate LiDAR
 synthesis. Our contribution is an implementation and evaluation of existing
 methods, with data adapters, editing code and common metrics, benchmarked
@@ -193,8 +195,9 @@ evaluator and matched StreetGS retiming. All final image scores are finite.
 \begin{table}[H]
 \centering
 \caption{Equal-scene-weight RGB results. Bold marks the best mean quality or
-FPS. SplatAD uses the recovered scene 090 run. A comparable SplatAD training-time
-mean is omitted because that repeat includes diagnostic overhead.}
+FPS. All image scores include eight scenes. * SplatAD training time
+averages seven standard runs. Scene 090's successful repeat included diagnostic
+overhead and contributes only to quality and rendering metrics.}
 \label{tab:rgb}
 \small
 \begin{tabular}{lrrrrr}
@@ -284,17 +287,14 @@ EmerNeRF & Paper \cite{streetgs} (RTX 4090) & 30.87 & 0.905 & 0.133 & 0.21 & $\a
 \end{table}
 
 Our StreetGS quality closely matches \cite{streetgs} (+0.18~dB PSNR, +0.0009
-SSIM, $-0.0016$ LPIPS), confirming faithful reproduction on the repository's
+SSIM, $-0.0016$ LPIPS) on the repository's
 eight scenes. EmerNeRF scores are also slightly higher (+0.89~dB PSNR, +0.0058
-SSIM, $-0.0087$ LPIPS) while keeping the same ordering behind StreetGS
-(+3.038~dB vs.\ +3.74~dB published); this shift and shorter training (120.51
-vs.\ $\approx$150~min) reflect disabling 2D feature lifting for RGB-only
-evaluation and matching StreetGS's prepared inputs. Lower FPS (53.428 vs.\ 135;
-0.116 vs.\ 0.21) and longer StreetGS training (43.47 vs.\ $\approx$30~min)
-reflect hardware (shared-host L40 vs.\ RTX~4090), software versions and our
-full-command timing boundary. Two published items are not directly comparable:
+SSIM, $-0.0087$ LPIPS). We disabled 2D feature lifting for RGB-only
+evaluation and matched the prepared StreetGS inputs. Different GPUs, software
+versions and timing boundaries limit speed comparisons. We did not isolate
+the individual effects of these changes.
 Yan et al.~\cite{streetgs} also report moving-object PSNR$^*$ (30.23 vs.\
-21.67~dB), which we have not computed over object masks, and
+21.67~dB). Our projected vehicle boxes use a separate protocol.
 SplatAD~\cite{splatad} is omitted because its paper benchmarks PandaSet,
 Argoverse~2 and nuScenes rather than Waymo.
 
@@ -313,8 +313,7 @@ The static road layout is reproduced by all three methods in
 Figure~\ref{fig:rgb}, but the moving SUV separates their behavior more clearly.
 EmerNeRF's vehicle contains overlapping, blurred structure, whereas the
 object-based reconstructions preserve a more coherent silhouette. This single
-example illustrates why whole-image averages can conceal local motion errors;
-it is not an object-masked quantitative evaluation.
+example illustrates why whole-image averages can conceal local motion errors.
 
 \begin{figure}[H]
 \centering
@@ -325,13 +324,64 @@ artifact in EmerNeRF. All four crops use identical bounds.}
 \label{fig:crop}
 \end{figure}
 
-The second example also shows softened fine background detail. In the reviewed
-views, thin branches, distant vehicles and street detail are less reliable than
-large nearby surfaces. Haze in scene 181 and low-light appearance in scene 134
-also complicate visual interpretation. We inspected these specific frames and
-selected editing views; we did not count isolated Gaussian floaters or perform
-an exhaustive 3D/temporal review. No claim of floater-free reconstruction follows
-from these images.
+In scene 134, frame 150, the moving-vehicle regions score 27.59~dB for
+StreetGS, 19.57~dB for EmerNeRF and 27.36~dB for SplatAD. These scores cover
+all moving-vehicle boxes in the view, including pixels outside the crop.
+
+\clearpage
+\subsection{Does track refinement help moving vehicles?}
+We repeated all eight StreetGS runs for 30,000 updates with the same tracks,
+initial point clouds, splits, seed and GPU type, setting
+\texttt{model.nsg.opt\_track} to false. This keeps each vehicle on its supplied
+trajectory. The switch also changes how the code interpolates poses at held-out
+timestamps, so the comparison measures both effects together.
+
+We projected Waymo vehicle boxes with planar speed at least 1~m/s into the
+front image and resized masks by nearest neighbor. Every method uses the same
+mask. Boxes include some background and occlusions. The background region
+excludes boxes of all moving classes. We averaged per-view PSNR within each
+scene and then weighted scenes equally. Vehicle scores use the 197 of 223
+views with nonempty vehicle regions.
+
+\begin{table}[H]\centering
+\caption{Held-out PSNR (dB) by region. SplatAD uses ground-truth actor boxes
+as model inputs. StreetGS uses predicted tracks.}
+\begin{tabular}{lrrr}
+\toprule Method & Full view & Moving vehicles & Background \\
+\midrule
+\RegionRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Refinement improved mean vehicle PSNR in every scene, by 1.21 to 4.45~dB.
+The average gain was 2.16~dB on vehicles and only 0.04~dB on background
+pixels. Tracking can align vehicle observations across frames while leaving
+most background pixels unchanged. SplatAD led on vehicles despite lower
+whole-image PSNR. Its ground-truth boxes may help, but the input and
+architecture differences prevent attributing the lead to boxes alone.
+
+Table~3 of Yan et al.~\cite{streetgs} reports gains of 0.43~dB on full views
+(34.18 to 34.61) and 1.99~dB on moving objects (28.24 to 30.23). Our gains
+of 0.34 and 2.16~dB follow the same pattern. The object scores use different
+evaluation protocols, so we compare the direction and scale of the gains.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{case_108.png}
+\caption{Scene 108, frame 80. From left to right, reference, StreetGS and
+fixed tracks. The SUV is leaving the left edge of the image. Pixel bounds
+are $[0,600,320,840)$ in the $1600\times1066$ view.}
+\end{figure}
+
+\textbf{A frame where refinement hurts.}
+StreetGS places the rear edge about 52 pixels too far left. Averaging RGB
+over rows 700--729, the first column above 65 on the 8-bit scale is 107 in
+the reference, 55 with refinement and 108 with fixed tracks. This displacement
+exposes road where the vehicle should be. Vehicle PSNR falls from 30.85~dB
+with fixed tracks to 20.42~dB with refinement. Standard StreetGS scores
+32.64 and 33.27~dB in the adjacent test views (76 and 84). The comparison
+localizes a placement error near the image boundary but cannot separate
+pose updates from interpolation.
 
 \clearpage
 \section{Object-level editing}
@@ -435,6 +485,50 @@ physical cause.
 
 \clearpage
 \section{Failure analysis and limitations}
+\subsection{StreetGS appearance errors}
+We screened the 223 held-out views for large RGB differences in locally
+smooth reference regions, then checked selected crops in neighboring test
+views. The examples illustrate specific failures, not their prevalence.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{probe.png}
+\caption{Scene 026, frame 4, bounds $[25,291,185,411)$. Left to right:
+reference, StreetGS, best single Gaussian removal, and locally smoothed sky.
+Only the sky intervention clears the bright spot between the branches.}
+\end{figure}
+\textbf{Testing a suspected floater.}
+In a $24\times24$ patch centered at $(105,351)$, 80 pixels had mean absolute
+RGB error above 50 on the 8-bit scale. We hid each of 2,021 candidate
+background Gaussians individually, selecting centers within their projected
+radius plus 17 pixels of the patch center. The best removal reduced patch
+MAE from 19.64 to 19.60 and left all 80 high-error pixels. Keeping geometry
+fixed and replacing only the sky contribution before compositing with the
+per-channel median of the surrounding $48\times48$ window (patch excluded)
+reduced MAE to 5.74 and the count to zero. This implicates the sky layer
+over a single floating primitive. It does not rule out floaters elsewhere.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.84\linewidth]{case_181.png}
+\caption{Scene 181, frame 128, bounds $[996,183,1156,303)$. The reference
+(left) shows green. Both StreetGS (center) and fixed tracks (right) show red.}
+\end{figure}
+\textbf{Missed signal change.}
+The reference changes from red at frame 120 to green at 124. The red lamp
+remains bright in both variants for five consecutive test views (124, 128,
+132, 136 and 140). By 144 the green lamp is visible alongside residual red.
+The signal belongs to the static background, which has no explicit lamp-state
+model. Adjusting vehicle tracks therefore leaves this change unresolved.
+
+\textbf{Distant detail.}
+We grouped StreetGS RGB errors at projected LiDAR samples by camera-axis
+depth, pooled squared channel errors within each scene and band, then averaged
+the eight scene PSNRs. Scores were 35.76~dB below 20~m, 34.63~dB from 20 to
+under 50~m and 33.89~dB at 50~m or beyond. Far scores were lower than near
+scores in seven scenes. Small distant features occupy fewer pixels, but the
+sampled surfaces also differ by range. These measurements cover only pixels
+with LiDAR support.
+
+\clearpage
 \subsection{Scene 090 numerical failure and recovery}
 The initial SplatAD run completed its iteration budget but failed held-out
 LiDAR evaluation. Its last finite logged total loss was 0.02101 at step
@@ -490,8 +584,9 @@ views. StreetGS's explicit actor representation supports reproducible removal
 and translation without modifying the checkpoint. LiDAR evaluation reveals
 long-range limitations that RGB scores do not expose. The scene 090 failure
 also demonstrates why numerical checks and preserved failure records matter.
-Input-controlled ablations, repeated seeds and broader artifact assessment
-remain future work.
+Track refinement helps moving vehicles on average but can misplace an
+individual vehicle. Repeated seeds and broader artifact assessment remain
+future work.
 
 \clearpage
 \section{Implementation and reproducibility}
@@ -530,8 +625,10 @@ sources are:
 \item Common RGB: \path{reports/three_method_comparison.json}.
 \item LiDAR and recovery: \path{reports/splatad_benchmark_recovered_summary.json}.
 \item Edit checks: \path{reports/object_editing_validation.json}.
-\item Table and figure scripts: \path{scripts/report_tables.py} and
-\path{scripts/plot_per_scene_psnr.py}.
+\item Aggregation and tables: \path{scripts/aggregate_results.py},
+\path{scripts/report_tables.py} and \path{scripts/region_psnr.py}.
+\item Figures: \path{scripts/plot_per_scene_psnr.py} and \path{scripts/report_figures.py}.
+\item Failure analysis: \path{scripts/failure_analysis.py} and \path{scripts/probe_sky.py}.
 \end{itemize}
 Figures use actual saved renders and predicted/target point clouds; the
 selected camera IDs and crop bounds are stated in their captions.
@@ -556,7 +653,7 @@ Vincent Ma & 12310504 & EmerNeRF comparison pipeline; SplatAD camera--LiDAR pipe
 \bibitem{streetgs}
 Y. Yan et al.\ \emph{Street Gaussians: Modeling Dynamic Urban Scenes with
 Gaussian Splatting}. ECCV, 2024.\\
-\url{https://arxiv.org/abs/2401.01339}
+\url{https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/09243.pdf}
 
 \bibitem{emernerf}
 J. Yang et al.\ \emph{EmerNeRF: Emergent Spatial-Temporal Scene Decomposition
@@ -570,6 +667,8 @@ for Autonomous Driving}. CVPR, 2025.\\
 \url{https://arxiv.org/abs/2411.16816}
 
 \bibitem{waymo}
+Waymo Open Dataset: An autonomous driving dataset, 2019--2025.
+\url{https://www.waymo.com/open}\\
 P. Sun et al.\ \emph{Scalability in Perception for Autonomous Driving:
 Waymo Open Dataset}. CVPR, 2020.\\
 \href{https://openaccess.thecvf.com/content_CVPR_2020/html/Sun_Scalability_in_Perception_for_Autonomous_Driving_Waymo_Open_Dataset_CVPR_2020_paper.html}{CVPR open-access proceedings.}

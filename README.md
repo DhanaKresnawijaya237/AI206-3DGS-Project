@@ -197,11 +197,44 @@ done
 
 These commands use the saved renders, ground-truth images, and timing files.
 The SplatAD scorer expects the separately saved diagnostic repeat for scene 090.
+For a new successful standard run, use `python scripts/compare_splatad_metrics.py --scene 090 --full-090`
+in place of that scene's SplatAD command. Omit `--recovered` when aggregating
+fresh full runs. This writes `splatad_benchmark_summary.json` separately from
+the archived recovery results.
 They do not retrain or rerender models. Rendering FPS excludes metric
 calculation and image writing; training time excludes data preparation and
 separate pilots. The full protocols are in the
 [NeRF comparison](reports/nerf_comparison_protocol.md) and
 [three-method comparison](reports/three_method_comparison.md).
+
+## Track refinement and failure analysis
+
+After the baseline runs, train StreetGS with fixed tracks. This reuses the
+original per-scene initialization and writes separate checkpoints. The switch
+also changes held-out pose interpolation. Run the scoring commands from the
+repository root in the StreetGS environment with all three methods' renders.
+
+```bash
+sbatch --wait scripts/train_benchmark.sbatch fixed_tracks 006 026 090 105 108 134 150 181
+python scripts/region_psnr.py --fixed
+python scripts/failure_analysis.py
+# In an L40 allocation with the StreetGS CUDA extensions
+python scripts/probe_sky.py
+cp outputs/failure_review/{case_108,case_181,probe}.png reports/latex/figures/
+```
+
+The region scorer prints equal-scene PSNR means and saves per-view scores in
+`outputs/metrics/region_psnr_*_fixed.json`. Vehicle masks use projected Waymo
+boxes moving at least 1 m/s. Empty vehicle regions are skipped. The background
+excludes moving boxes of every class.
+
+The failure script computes RGB errors by camera depth at projected LiDAR
+samples and saves counts and squared errors in
+`outputs/metrics/streetgs_depth_errors.json`. Review the sequence strips in
+`outputs/failure_review/` from left to right as reference, StreetGS and fixed
+tracks. The traffic-light rows correspond to frames 120 through 144 in steps
+of four. The scene 026 probe compares individual Gaussian removals with a local change
+to sky color. It restores the baseline render and never saves model changes.
 
 ## Object-level editing
 
@@ -217,6 +250,60 @@ vehicle and renders the original scene, removal, and translations of 0.5 m and
 1 m. Outputs include comparison images, a video, and validation records under
 `outputs/renders/editing/waymo_181/`. See the
 [editing results](reports/object_editing.md) for the observations and limitations.
+
+## Rebuild the report
+
+Run from the repository root. With the committed summaries and figures, Python
+3.10+, Matplotlib and a LaTeX installation are sufficient for the following
+commands. The regional table uses the committed `regions.tex` in this path.
+
+```bash
+python scripts/report_tables.py
+python scripts/plot_per_scene_psnr.py
+python tests/test_report_tables.py
+(cd reports/latex && pdflatex -interaction=nonstopmode -halt-on-error report.tex && pdflatex -interaction=nonstopmode -halt-on-error report.tex)
+```
+
+To rebuild the numerical summaries from the original per-scene JSON, use
+the completed evaluation outputs or unpack the separate `AI206-metrics.zip`
+in a clean checkout. This step needs no GPU or images.
+
+```bash
+python scripts/aggregate_results.py --recovered --diagnostics
+python scripts/report_tables.py --summaries outputs/summaries
+```
+
+The first command writes `three_method_comparison.json`,
+`splatad_benchmark_recovered_summary.json` and `diagnostics.json` under
+`outputs/summaries/`. The second rebuilds the split, RGB, LiDAR, paired
+bootstrap and region tables. All quality scores use eight scenes. SplatAD
+training time averages the seven successful standard runs, excluding the
+instrumented repeat. The published comparison uses Tables 1 and 3 and
+Figure 1 of [Yan et al., ECCV 2024](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/09243.pdf).
+
+With the original renders, run `python scripts/report_figures.py` after editing
+to rebuild the two RGB comparisons, vehicle edit and LiDAR figure using
+Matplotlib, NumPy and Pillow. The preceding failure-analysis commands produce
+the vehicle, sky and signal crops. Recompile the PDF after regenerating assets.
+
+## Scene 181 evaluation without training
+
+The separate `StreetGS-181.zip` contains the 30,000-update StreetGS checkpoint,
+40 predicted FRONT images, checksums and the [Waymo terms](https://waymo.com/open/terms/).
+Read its notice first. For noncommercial evaluation, prepare the data and
+geometry above with your own authorized Waymo access. Unpack into that checkout
+before training. Use an empty results directory to avoid mixing experiments.
+In a StreetGS GPU allocation, regenerate the views and references and score them.
+
+```bash
+sha256sum -c SHA256SUMS
+export PYTHONPATH="$PWD/third_party/street_gaussians:$PYTHONPATH"
+opts=(--config "$PWD/third_party/street_gaussians/configs/experiments_waymo/waymo_val_181.yaml"
+      source_path "$PWD/data/processed/waymo/validation/181"
+      model_path "$PWD/outputs/checkpoints/waymo_val_181" gpus '[-1]' mode evaluate)
+python third_party/street_gaussians/render.py "${opts[@]}" loaded_iter 30000 eval.skip_train True
+python third_party/street_gaussians/metrics.py "${opts[@]}"
+```
 
 ## Results and files
 
@@ -245,8 +332,21 @@ StreetGS, EmerNeRF, neurad-studio/SplatAD, and GroundingDINO are reused as pinne
 Git submodules. Model architectures, training losses, and native renderers come
 from these projects and retain their original licenses.
 
-Project additions include the Waymo scene adapters and fixed splits, Slurm
-pipelines, common metric evaluation, LiDAR metric helpers, and vehicle-editing
-code. The tracked patches exclude held-out RGB from StreetGS initialization,
-match EmerNeRF inputs to the StreetGS experiment, and enable the Waymo sensor
-cases used by SplatAD.
+| Project work | Files |
+| --- | --- |
+| Downloads, splits, conversion | `scripts/download_benchmark.py`, `data/splits/`, `scripts/preprocess_benchmark.sbatch`, `scripts/colmap` |
+| StreetGS training, timing and held-out initialization | `scripts/launch_benchmark.sh`, `scripts/train_benchmark.sbatch`, `scripts/time_streetgs_181.py`, `patches/streetgs-heldout-init.patch` |
+| EmerNeRF inputs and evaluation | `scripts/nerf_scene.py`, `scripts/prepare_emernerf_181.py`, `scripts/evaluate_emernerf_181.py`, `scripts/run_emernerf.sbatch`, `scripts/launch_emernerf_benchmark.sh`, `patches/emernerf-matched-comparison.patch` |
+| SplatAD geometry, sensors and point-cloud metrics | `models/splatad_{data,geometry,metrics}.py`, `scripts/{prepare,train,evaluate}_splatad_181.py`, `scripts/validate_splatad_data.py`, `scripts/run_splatad.sbatch`, `scripts/launch_splatad_benchmark.sh`, `patches/splatad-waymo-sensor.patch` |
+| Object translation and upstream removal controls | `models/object_editing.py`, `configs/editing_waymo_181.yaml`, `scripts/render_edits.py`, `scripts/render_edits.sbatch` |
+| Scoring and analysis | `scripts/compare_{nerf,splatad}_metrics.py`, `scripts/region_psnr.py`, `scripts/failure_analysis.py`, `scripts/probe_sky.py`, `scripts/aggregate_results.py` |
+| Report generation | `scripts/report_tables.py`, `scripts/plot_per_scene_psnr.py`, `scripts/report_figures.py`, `reports/latex/` |
+
+Preprocessing reuses GroundingDINO Swin-B, SAM ViT-H and BERT base uncased
+([checkpoint manifest](data/preprocessing_models.json)), the authors' tracking
+predictions and COLMAP. LPIPS uses pretrained AlexNet features. The scene
+reconstruction checkpoints were trained for this study. Editing reuses our
+scene 181 StreetGS checkpoint, and the sky probe uses our scene 026 checkpoint.
+
+Waymo Open Dataset: An autonomous driving dataset. Waymo LLC, 2019-2025.
+[Dataset and access](https://www.waymo.com/open).

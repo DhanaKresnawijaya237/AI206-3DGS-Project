@@ -1602,6 +1602,12 @@
   "lidar_caveat": "Only SplatAD has held-out LiDAR synthesis evaluation here; no comparative LiDAR scores for StreetGS or EmerNeRF.",
   "training_time_minutes": {
     "StreetGS": 43.46666666666667,
-    "EmerNeRF": 120.50625
+    "EmerNeRF": 120.50625,
+    "SplatAD": 74.6047619047619
+  },
+  "training_scene_counts": {
+    "StreetGS": 8,
+    "EmerNeRF": 8,
+    "SplatAD": 7
   }
 }
