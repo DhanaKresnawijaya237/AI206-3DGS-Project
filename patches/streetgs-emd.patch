@@ -1,0 +1,129 @@
+--- a/lib/config/config.py
++++ b/lib/config/config.py
+@@ -93,2 +93,3 @@
+ cfg.model.nsg = CN()
++cfg.model.nsg.emd = 'off'
+ cfg.model.nsg.include_bkgd = True # include background
+--- a/lib/models/actor_pose.py
++++ b/lib/models/actor_pose.py
+@@ -27,2 +27,10 @@
+         
++        self.motion = None
++        if cfg.model.nsg.emd != 'off':
++            from models.motion_refinement import MotionRefinement
++            if not self.opt_track:
++                raise ValueError('EMD requires opt_track')
++            with torch.random.fork_rng(devices=[]):
++                self.motion = MotionRefinement(obj_info, cfg.model.nsg.emd).cuda()
++            print('EMD motion refinement:', cfg.model.nsg.emd)
+         self.obj_info = obj_info
+@@ -65,2 +73,4 @@
+             
++            if self.motion is not None:
++                params.append(dict(params=self.motion.parameters(), lr=0.001, name='motion'))
+             self.optimizer = torch.optim.Adam(params=params, lr=0, eps=1e-15)
+--- a/lib/models/gaussian_model_actor.py
++++ b/lib/models/gaussian_model_actor.py
+@@ -26,2 +26,3 @@
+         self.end_frame = obj_meta['end_frame']
++        self.color_delta = None
+         self.track_id = obj_meta['track_id']
+@@ -77,2 +78,4 @@
+         features_dc = torch.sum(features_dc * idft_base[..., None], dim=1, keepdim=True) # [N, 1, 3]
++        if self.color_delta is not None:
++            features_dc = features_dc + self.color_delta
+         features_rest = self._features_rest # [N, sh, 3]
+@@ -189,2 +192,9 @@
+         
++        if cfg.model.nsg.emd != 'off':
++            from models.motion_refinement import CODE_DIM
++            if not hasattr(self, 'motion_code'):
++                generator = torch.Generator(device=self._xyz.device).manual_seed(int(self.track_id))
++                codes = torch.randn(len(self._xyz), CODE_DIM, device=self._xyz.device, generator=generator)
++                self.motion_code = nn.Parameter(0.01 * codes)
++            l.append(dict(params=[self.motion_code], lr=0.001, name='motion_code'))
+         self.percent_dense = args.percent_dense
+--- a/lib/models/gaussian_model.py
++++ b/lib/models/gaussian_model.py
+@@ -164,2 +164,4 @@
+         self._semantic = state_dict['semantic']
++        if 'motion_code' in state_dict:
++            self.motion_code = state_dict['motion_code']
+         
+@@ -192,2 +194,4 @@
+         
++        if hasattr(self, 'motion_code'):
++            state_dict['motion_code'] = self.motion_code
+         if not is_final:
+@@ -418,3 +422,3 @@
+         optimizable_tensors = self.prune_optimizer(valid_points_mask, 
+-            prune_list = ['xyz', 'f_dc', 'f_rest', 'opacity', 'scaling', 'rotation', 'semantic'])
++            prune_list = ['xyz', 'f_dc', 'f_rest', 'opacity', 'scaling', 'rotation', 'semantic', 'motion_code'])
+ 
+@@ -427,2 +431,4 @@
+         self._semantic = optimizable_tensors["semantic"]
++        if 'motion_code' in optimizable_tensors:
++            self.motion_code = optimizable_tensors['motion_code']
+ 
+@@ -442,2 +448,4 @@
+         self._semantic = optimizable_tensors["semantic"]
++        if 'motion_code' in optimizable_tensors:
++            self.motion_code = optimizable_tensors['motion_code']
+         
+@@ -480,3 +488,3 @@
+ 
+-        self.densification_postfix({
++        additions = {
+             "xyz": new_xyz, 
+@@ -488,3 +496,6 @@
+             "semantic" : new_semantic,
+-        })
++        }
++        if hasattr(self, 'motion_code'):
++            additions['motion_code'] = self.motion_code[selected_pts_mask].repeat(N, 1)
++        self.densification_postfix(additions)
+ 
+@@ -511,3 +522,3 @@
+ 
+-        self.densification_postfix({
++        additions = {
+             "xyz": new_xyz, 
+@@ -519,3 +530,6 @@
+             "semantic" : new_semantic,
+-        })
++        }
++        if hasattr(self, 'motion_code'):
++            additions['motion_code'] = self.motion_code[selected_pts_mask]
++        self.densification_postfix(additions)
+         
+--- a/lib/models/street_gaussian_model.py
++++ b/lib/models/street_gaussian_model.py
+@@ -241,2 +241,3 @@
+         self.graph_obj_list = []
++        self.motion_penalties = []
+         if self.include_obj:
+@@ -261,2 +262,10 @@
+                 obj_trans = self.actor_pose.get_tracking_translation(track_id, self.viewpoint_camera)                
++                if self.actor_pose.motion is not None:
++                    delta, penalty = self.actor_pose.motion(obj_model, self.frame)
++                    self.motion_penalties.append(penalty)
++                    obj_trans = obj_trans + delta[:3]
++                    half = delta[3] * 0.5
++                    zero = half.new_zeros(())
++                    yaw = torch.stack((half.cos(), zero, zero, half.sin()))
++                    obj_rot = quaternion_raw_multiply(yaw, obj_rot)
+                 ego_pose = self.viewpoint_camera.ego_pose
+--- a/train.py
++++ b/train.py
+@@ -139,2 +139,11 @@
+                     
++        if gaussians.motion_penalties:
++            motion_loss = torch.stack(gaussians.motion_penalties).mean()
++            scalar_dict['motion_loss'] = motion_loss.detach()
++            loss = loss + 0.001 * motion_loss
++            if cfg.model.nsg.emd == 'full' and iteration % 10 == 0:
++                from models.motion_refinement import local_smoothness
++                neighbors = [local_smoothness(getattr(gaussians, name), iteration)
++                             for name in gaussians.graph_obj_list]
++                loss = loss + 0.001 * torch.stack(neighbors).mean()
+         scalar_dict['loss'] = loss.item()
