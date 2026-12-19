@@ -35,7 +35,11 @@
 +        if any("open_clip.model.visual." in key for key in missing):
 +            raise RuntimeError("Incomplete CLIP visual encoder in StreetCrafter checkpoint")
          if len(missing) > 0:
-@@ -360,3 +362,4 @@
+@@ -281,2 +283,3 @@
+     # add guidance
++    load_model(model.first_stage_model)
+     guidance = model.encode_first_stage(value_dict['guide_frames'])
+@@ -360,3 +363,4 @@
          self.device = "cuda"
 -        self.model.to(self.device, non_blocking=True)
 +        if not low_vram:
