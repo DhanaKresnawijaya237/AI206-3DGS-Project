@@ -24,6 +24,8 @@ export CPATH="$site/nvidia/cusparse/include:$site/nvidia/cublas/include:$site/nv
 export TORCH_EXTENSIONS_DIR="$d/torch_extensions"
 export TORCH_CUDA_ARCH_LIST=7.5 MAX_JOBS=3 OMP_NUM_THREADS=4
 export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1
+# gsplat reads UTF-8 CUDA sources lazily, even after libraries change the locale.
+export PYTHONUTF8=1
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 cd third_party/street_crafter
 export PYTHONPATH="$d/vendor/datapipelines:$d/vendor/EasyVolcap:$d/vendor/gsplat:$d/vendor/nvdiffrast:$d/vendor/CLIP:$PWD:$PWD/video_diffusion"
