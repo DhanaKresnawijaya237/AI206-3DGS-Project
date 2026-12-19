@@ -21,7 +21,7 @@
 @@ -7,3 +7,3 @@
      disable_first_stage_autocast: True
 -    en_and_decode_n_samples_a_time: 14
-+    en_and_decode_n_samples_a_time: 4
++    en_and_decode_n_samples_a_time: 7
      num_frames: &num_frames 25
 @@ -55,2 +55,4 @@
                  params:
