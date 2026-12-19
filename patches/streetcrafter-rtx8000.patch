@@ -1,0 +1,50 @@
+--- a/street_gaussian/models/street_gaussian_renderer.py
++++ b/street_gaussian/models/street_gaussian_renderer.py
+@@ -252,3 +252,3 @@
+             packed=False,
+-            n_cameras=1,
++            n_images=1,
+         )
+@@ -258,2 +258,4 @@
+         dirs = xyz3[None, :, :] - camera.camera_center.to(xyz3, non_blocking=True)  # [1, N, 3]
++        # gsplat 1.5 uses per-axis radii for tile intersection.
++        radii = radii.amax(dim=-1)
+         masks = radii > 0  # [1, N]
+--- a/create_scene.py
++++ b/create_scene.py
+@@ -14,2 +14,3 @@
+         video_diffusion = VideoDiffusionModel(
++            low_vram=True,
+             config_path=cfg.diffusion.config_path,
+--- a/video_diffusion/configs/inference/waymo_high_res.yaml
++++ b/video_diffusion/configs/inference/waymo_high_res.yaml
+@@ -7,3 +7,3 @@
+     disable_first_stage_autocast: True
+-    en_and_decode_n_samples_a_time: 14
++    en_and_decode_n_samples_a_time: 4
+     num_frames: &num_frames 25
+@@ -55,2 +55,4 @@
+                 params:
++                  # The Waymo checkpoint already contains the CLIP image encoder.
++                  version: null
+                   freeze: True
+--- a/video_diffusion/sample_condition.py
++++ b/video_diffusion/sample_condition.py
+@@ -98,2 +98,4 @@
+         missing, unexpected = model.load_state_dict(svd, strict=False)  # type: ignore
++        if any("open_clip.model.visual." in key for key in missing):
++            raise RuntimeError("Incomplete CLIP visual encoder in StreetCrafter checkpoint")
+         if len(missing) > 0:
+@@ -360,3 +362,4 @@
+         self.device = "cuda"
+-        self.model.to(self.device, non_blocking=True)
++        if not low_vram:
++            self.model.to(self.device, non_blocking=True)
+
+--- a/street_gaussian/utils/waymo_utils.py
++++ b/street_gaussian/utils/waymo_utils.py
+@@ -258,3 +258,3 @@
+     colmap_basedir = os.path.join(f'{cfg.model_path}/colmap')
+-    if not os.path.exists(os.path.join(colmap_basedir, 'triangulated/sparse/model')):
++    if cfg.data.use_colmap and not os.path.exists(os.path.join(colmap_basedir, 'triangulated/sparse/model')):
+         from script.colmap_waymo_full import run_colmap_waymo
