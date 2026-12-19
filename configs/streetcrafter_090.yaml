@@ -14,4 +14,4 @@ render:
         shift: [2.0, 3.0]
 diffusion:
     use_diffusion: True
-    ckpt_path: ../../outputs/dependencies/streetcrafter/vista_condition_high_res_mix_v2.safetensors
+    ckpt_path: ../../outputs/dependencies/streetcrafter/vista_condition_multi_cameras.safetensors
