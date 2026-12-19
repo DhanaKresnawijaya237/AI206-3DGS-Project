@@ -1,0 +1,17 @@
+# Run from third_party/street_crafter. Keep the AI206 split and CasTrack inputs.
+parent_cfg: configs/waymo_val_090.yaml
+exp_name: ai206_streetcrafter_090
+source_path: ../../data/processed/streetcrafter/090
+model_path: ../../outputs/checkpoints/streetcrafter_090
+record_dir: ../../outputs/logs/streetcrafter_090
+data:
+    selected_frames: [0, 102]
+    cameras: [0]
+    split_test: 4
+    use_colmap: False
+render:
+    novel_view:
+        shift: [2.0, 3.0]
+diffusion:
+    use_diffusion: True
+    ckpt_path: ../../outputs/dependencies/streetcrafter/vista_condition_high_res_mix_v2.safetensors

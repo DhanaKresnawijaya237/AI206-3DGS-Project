@@ -1,0 +1,6 @@
+parent_cfg: ../../configs/streetcrafter_090.yaml
+exp_name: ai206_streetcrafter_control_090
+model_path: ../../outputs/checkpoints/streetcrafter_control_090
+record_dir: ../../outputs/logs/streetcrafter_control_090
+diffusion:
+    use_diffusion: False

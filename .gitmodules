@@ -10,3 +10,6 @@
 [submodule "third_party/neurad-studio"]
 	path = third_party/neurad-studio
 	url = https://github.com/georghess/neurad-studio.git
+[submodule "third_party/street_crafter"]
+	path = third_party/street_crafter
+	url = https://github.com/zju3dv/street_crafter.git
