@@ -1,8 +1,10 @@
 # AI206 - 3DGS Project
 
 Dynamic driving-scene reconstruction with Street Gaussians, an EmerNeRF
-comparison, object-level vehicle editing, and joint RGB/LiDAR rendering with
-SplatAD.
+comparison, object-level editing, joint RGB/LiDAR rendering with SplatAD,
+and [diffusion-guided novel views](#novel-view-enhancement) with StreetCrafter.
+
+[Read the report](reports/latex/report.pdf) | [LaTeX source](reports/latex/report.tex)
 
 ## Evaluation downloads
 
@@ -14,6 +16,8 @@ includes [SHA-256 checksums](https://github.com/DhanaKresnawijaya237/AI206-3DGS-
 - [StreetGS-181.zip](https://github.com/DhanaKresnawijaya237/AI206-3DGS-Project/releases/download/ai206-evaluation-v1/StreetGS-181.zip) contains the [scene 181 checkpoint and 40 predictions](#scene-181-evaluation-without-training). Read the included notice and agreement before use. The model and predictions are released under the [Waymo Dataset License Agreement for Non-Commercial Use](https://waymo.com/open/terms/), including its restrictions on downstream use and modification.
 
 ## Experiments
+
+The settings below describe the original StreetGS, EmerNeRF and SplatAD runs.
 
 | Setting | Value |
 | --- | --- |
@@ -30,6 +34,57 @@ Exact frame ranges and train/test IDs are recorded in
 StreetGS and EmerNeRF share the prepared camera inputs. SplatAD uses a separate
 sensor adapter with motion compensation and rolling-shutter timing; its inputs
 are described in the [SplatAD protocol](reports/splatad_protocol.md).
+
+## Novel-view enhancement
+
+We adapted [StreetCrafter](https://arxiv.org/abs/2412.13188) to the same eight
+Waymo scenes. The question was whether adding diffusion-generated training
+views improves rendering from an adjacent lane without losing detail on the
+recorded route.
+
+**At 3 m, diffusion reduced FID in all eight scenes.** On the original
+223 held-out views, mean PSNR fell by 0.47 dB. Each scene has equal weight.
+
+| Model | FID 2 m ↓ | FID 3 m ↓ | Warp 2 m ↓ | Warp 3 m ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| StreetGS | 92.60 | 115.10 | 8.77 | 9.41 |
+| EmerNeRF | 122.40 | 146.95 | 8.93 | **9.28** |
+| SplatAD | 93.13 | 122.72 | 8.72 | 9.46 |
+| StreetCrafter without diffusion | 90.19 | 112.72 | 9.54 | 10.84 |
+| StreetCrafter with diffusion | **82.31** | **98.23** | **8.61** | 9.62 |
+
+FID compares the shifted videos to real FRONT footage. No camera recorded
+the shifted poses. Warp is optical-flow-aligned RGB error multiplied by
+1,000. All five models share a visibility mask, so these values differ from
+the earlier two-model evaluation. We excluded 8 of 901 adjacent pairs at
+2 m and 23 at 3 m with no shared pixels. FID uses every frame.
+
+![Five renderings of Waymo scene 026 at frame 50, shifted 3 m. The bright road streak left of the pickup in the control disappears with diffusion.](reports/latex/figures/shift026.png)
+
+### Matched diffusion experiment
+
+Both StreetCrafter branches start from the same 7,000-update fit per scene
+and finish at 30,000 updates on an RTX 8000. Only the enhanced branch uses
+the pretrained diffusion model to supply additional targets. We timed
+held-out rendering on an L40 using the common RGB protocol.
+
+| Recorded-route evaluation | PSNR (dB) ↑ | SSIM ↑ | LPIPS ↓ | FPS ↑ |
+| --- | ---: | ---: | ---: | ---: |
+| Without diffusion | 31.519 | 0.9050 | 0.0382 | 36.93 |
+| With diffusion | 31.048 | 0.8997 | 0.0423 | 38.24 |
+
+The original StreetGS run uses a different implementation and initialization.
+The matched pair isolates diffusion's contribution. Relative to that control,
+mean FID fell by 8.74% at 2 m and 12.86% at 3 m. Near stops, changes in
+estimated travel direction can make the virtual camera jump. On the four
+scenes without reversals, the 3 m gain persists. At 2 m the paired 95%
+interval includes zero.
+
+[Per-scene results, coverage and bootstrap intervals](reports/novel_views.json)
+include the original StreetGS (`street`), EmerNeRF (`emer`), SplatAD (`splat`)
+and the two StreetCrafter branches (`control`, `enhanced`). The JSON stores
+warp error on the original 0 to 1 scale. The earlier evaluation release covers
+the original experiments only.
 
 ## Setup
 
@@ -189,6 +244,32 @@ diagnostic repeat after the original run became nonfinite. Its checkpoint is
 kept separately as `diagnostic-first-failure`; the original failure is retained.
 See the [failure analysis](reports/splatad_090_diagnosis.md).
 
+### StreetCrafter training
+
+The [StreetCrafter implementation](third_party/street_crafter) supplies the
+dynamic Gaussian model and diffusion supervision. Use the upstream
+[setup and pretrained weights](https://github.com/zju3dv/street_crafter)
+with the [RTX 8000 compatibility patch](patches/streetcrafter-rtx8000.patch).
+The lab launcher expects its Python environment, CUDA toolkit, vendored
+dependencies and `vista_condition_multi_cameras.safetensors` under
+`outputs/dependencies/streetcrafter/`. Adapt those paths and Slurm settings
+for other systems.
+
+The checked-in launcher covers scene 090. After Waymo preprocessing, run
+the conversion once in the StreetCrafter environment, then submit the job.
+
+```bash
+python scripts/prepare_streetcrafter.py 090
+sbatch scripts/train_streetcrafter.sbatch
+```
+
+The [enhanced configuration](configs/streetcrafter_090.yaml) and
+[control](configs/streetcrafter_control_090.yaml) share the FRONT split
+and predicted tracks. The adapter blanks held-out LiDAR and sky guidance.
+For the other scenes we substituted each split's inclusive frame range,
+scene ID and output paths. The full five-model rendering and scoring jobs
+ran on the lab server. Their archived results are included in this checkout.
+
 ### Scene 090 checks
 
 From the repository root, the first command audits the original full checkpoint,
@@ -295,13 +376,15 @@ vehicle and renders the original scene, removal, and translations of 0.5 m and
 
 Run from the repository root. With the committed summaries and figures, Python
 3.10+, Matplotlib and a LaTeX installation are sufficient for the following
-commands. The regional table and fixed-track SSIM and LPIPS use
+commands. The shift chart uses [the archived results](reports/novel_views.json).
+The regional table and fixed-track SSIM and LPIPS use
 [`diagnostics.json`](reports/diagnostics.json), `reports/fixed_tracks_*.json`
 and [the baseline results](reports/benchmark_results.json).
 
 ```bash
 python scripts/report_tables.py
 python scripts/plot_per_scene_psnr.py
+python scripts/plot_shift_fid.py
 python tests/test_report_tables.py
 (cd reports/latex && pdflatex -interaction=nonstopmode -halt-on-error report.tex && pdflatex -interaction=nonstopmode -halt-on-error report.tex)
 ```
@@ -379,7 +462,7 @@ results are available in the [three-method comparison](reports/three_method_comp
 
 ## Code attribution
 
-StreetGS, EmerNeRF, neurad-studio/SplatAD, and GroundingDINO are reused as pinned
+StreetGS, StreetCrafter, EmerNeRF, neurad-studio/SplatAD, and GroundingDINO are reused as pinned
 Git submodules. Model architectures, training losses, and native renderers come
 from these projects and retain their original licenses.
 
@@ -387,6 +470,7 @@ from these projects and retain their original licenses.
 | --- | --- |
 | Downloads, splits, conversion | `scripts/download_benchmark.py`, `data/splits/`, `scripts/preprocess_benchmark.sbatch`, `scripts/colmap` |
 | StreetGS training, timing and held-out initialization | `scripts/launch_benchmark.sh`, `scripts/train_benchmark.sbatch`, `scripts/time_streetgs_181.py`, `patches/streetgs-heldout-init.patch` |
+| Novel-view preparation and paired training | `scripts/prepare_streetcrafter.py`, `scripts/train_streetcrafter.sbatch`, `configs/streetcrafter*.yaml`, `patches/streetcrafter-rtx8000.patch` |
 | EmerNeRF inputs and evaluation | `scripts/nerf_scene.py`, `scripts/prepare_emernerf_181.py`, `scripts/evaluate_emernerf_181.py`, `scripts/run_emernerf.sbatch`, `scripts/launch_emernerf_benchmark.sh`, `patches/emernerf-matched-comparison.patch` |
 | SplatAD geometry, sensors and point-cloud metrics | `models/splatad_{data,geometry,metrics}.py`, `scripts/{prepare,train,evaluate}_splatad_181.py`, `scripts/validate_splatad_data.py`, `scripts/run_splatad.sbatch`, `scripts/launch_splatad_benchmark.sh`, `patches/splatad-waymo-sensor.patch` |
 | Object translation and upstream removal controls | `models/object_editing.py`, `configs/editing_waymo_181.yaml`, `scripts/render_edits.py`, `scripts/render_edits.sbatch` |
