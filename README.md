@@ -15,6 +15,11 @@ includes [SHA-256 checksums](https://github.com/DhanaKresnawijaya237/AI206-3DGS-
 - [AI206-metrics.zip](https://github.com/DhanaKresnawijaya237/AI206-3DGS-Project/releases/download/ai206-evaluation-v1/AI206-metrics.zip) contains per-scene inputs for [rebuilding the report](#rebuild-the-report) without a GPU.
 - [StreetGS-181.zip](https://github.com/DhanaKresnawijaya237/AI206-3DGS-Project/releases/download/ai206-evaluation-v1/StreetGS-181.zip) contains the [scene 181 checkpoint and 40 predictions](#scene-181-evaluation-without-training). Read the included notice and agreement before use. The model and predictions are released under the [Waymo Dataset License Agreement for Non-Commercial Use](https://waymo.com/open/terms/), including its restrictions on downstream use and modification.
 
+The remaining multi-scene checkpoints (StreetGS, EmerNeRF, SplatAD, and the paired
+StreetCrafter branches) are omitted from Git due to file size; all archived
+per-scene metrics, renders and logs behind every table and figure are committed
+under `reports/` and reproduced by the commands below.
+
 ## Experiments
 
 The settings below describe the original StreetGS, EmerNeRF and SplatAD runs.
@@ -256,19 +261,30 @@ dependencies and `vista_condition_multi_cameras.safetensors` under
 for other systems.
 
 The checked-in launcher covers scene 090. After Waymo preprocessing, run
-the conversion once in the StreetCrafter environment, then submit the job.
+the conversion once in the StreetCrafter environment, submit the training job,
+and run the paired lane-shift evaluator:
 
 ```bash
 python scripts/prepare_streetcrafter.py 090
 sbatch scripts/train_streetcrafter.sbatch
+python scripts/evaluate_streetcrafter.py
 ```
 
 The [enhanced configuration](configs/streetcrafter_090.yaml) and
 [control](configs/streetcrafter_control_090.yaml) share the FRONT split
 and predicted tracks. The adapter blanks held-out LiDAR and sky guidance.
-For the other scenes we substituted each split's inclusive frame range,
-scene ID and output paths. The full five-model rendering and scoring jobs
-ran on the lab server. Their archived results are included in this checkout.
+`scripts/evaluate_streetcrafter.py` computes exact `pytorch-fid` (pool3, 2,048
+features) FID and shared-mask DIS optical-flow warp error at `2.0 m` and `3.0 m`
+against `color_gt.mp4`, writing `outputs/metrics/streetcrafter_090.json`. For
+the other seven scenes we substituted each split's inclusive frame range, scene
+ID and output paths, rendered all five models along the same 2 m and 3 m
+shifted trajectories on the lab server, and archived the complete per-scene
+FID, warp, and matched recorded-route RGB metrics in
+[`reports/novel_views.json`](reports/novel_views.json). The shift bar chart
+(`shift_fid.png`) is rebuilt directly from `reports/novel_views.json` via
+`python scripts/plot_shift_fid.py`, and the qualitative comparison crops
+(`shift026.png`, `diffusion_details.png`) are extracted from the saved shifted
+renders at the frame indices and crop bounds reported in the figure captions.
 
 ### Scene 090 checks
 
@@ -470,18 +486,22 @@ from these projects and retain their original licenses.
 | --- | --- |
 | Downloads, splits, conversion | `scripts/download_benchmark.py`, `data/splits/`, `scripts/preprocess_benchmark.sbatch`, `scripts/colmap` |
 | StreetGS training, timing and held-out initialization | `scripts/launch_benchmark.sh`, `scripts/train_benchmark.sbatch`, `scripts/time_streetgs_181.py`, `patches/streetgs-heldout-init.patch` |
-| Novel-view preparation and paired training | `scripts/prepare_streetcrafter.py`, `scripts/train_streetcrafter.sbatch`, `configs/streetcrafter*.yaml`, `patches/streetcrafter-rtx8000.patch` |
+| Novel-view preparation, training and evaluation | `scripts/prepare_streetcrafter.py`, `scripts/train_streetcrafter.sbatch`, `scripts/evaluate_streetcrafter.py`, `configs/streetcrafter*.yaml`, `patches/streetcrafter-rtx8000.patch` |
 | EmerNeRF inputs and evaluation | `scripts/nerf_scene.py`, `scripts/prepare_emernerf_181.py`, `scripts/evaluate_emernerf_181.py`, `scripts/run_emernerf.sbatch`, `scripts/launch_emernerf_benchmark.sh`, `patches/emernerf-matched-comparison.patch` |
 | SplatAD geometry, sensors and point-cloud metrics | `models/splatad_{data,geometry,metrics}.py`, `scripts/{prepare,train,evaluate}_splatad_181.py`, `scripts/validate_splatad_data.py`, `scripts/run_splatad.sbatch`, `scripts/launch_splatad_benchmark.sh`, `patches/splatad-waymo-sensor.patch` |
 | Object translation and upstream removal controls | `models/object_editing.py`, `configs/editing_waymo_181.yaml`, `scripts/render_edits.py`, `scripts/render_edits.sbatch` |
 | Scoring and analysis | `scripts/compare_{nerf,splatad}_metrics.py`, `scripts/region_psnr.py`, `scripts/failure_analysis.py`, `scripts/probe_sky.py`, `scripts/aggregate_results.py` |
-| Report generation | `scripts/report_tables.py`, `scripts/plot_per_scene_psnr.py`, `scripts/report_figures.py`, `reports/latex/` |
+| Report generation | `scripts/report_tables.py`, `scripts/plot_per_scene_psnr.py`, `scripts/plot_shift_fid.py`, `scripts/report_figures.py`, `reports/latex/` |
 
 Preprocessing reuses GroundingDINO Swin-B, SAM ViT-H and BERT base uncased
 ([checkpoint manifest](data/preprocessing_models.json)), the authors' tracking
-predictions and COLMAP. LPIPS uses pretrained AlexNet features. The scene
-reconstruction checkpoints were trained for this study. Editing reuses our
-scene 181 StreetGS checkpoint, and the sky probe uses our scene 026 checkpoint.
+predictions and COLMAP. StreetCrafter diffusion supervision reuses the released
+pretrained multi-camera video diffusion weights
+(`vista_condition_multi_cameras.safetensors` from `zju3dv/street_crafter`).
+LPIPS uses pretrained AlexNet features, and FID uses pretrained InceptionV3
+(`pytorch-fid`). The scene reconstruction checkpoints were trained for this
+study. Editing reuses our scene 181 StreetGS checkpoint, and the sky probe uses
+our scene 026 checkpoint.
 
 Waymo Open Dataset: An autonomous driving dataset. Waymo LLC, 2019-2025.
 [Dataset and access](https://www.waymo.com/open).

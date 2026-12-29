@@ -1,5 +1,4 @@
-% Compile from this directory with: pdflatex -interaction=nonstopmode report.tex
-% Run twice to resolve references; tectonic report.tex also works.
+% Compile from this directory with tectonic report.tex or run pdflatex twice.
 \documentclass[11pt,a4paper,onecolumn]{article}
 \usepackage[margin=22mm]{geometry}
 \usepackage[T1]{fontenc}
@@ -21,8 +20,8 @@
 
 \begin{document}
 \begin{center}
-{\LARGE\bfseries Dynamic Driving-Scene Reconstruction\\[3pt]
-and Novel Views with Street Gaussians\par}
+{\LARGE\bfseries Dynamic Driving-Scene Reconstruction and\\[3pt]
+Diffusion-Guided Novel-View Extrapolation with Street Gaussians\par}
 \vspace{8pt}
 {\large Dhana Kresnawijaya (12312032)\\Vincent Ma (12310504)\par}
 \vspace{5pt}
@@ -30,32 +29,54 @@ AI206: 3D Visual Perception and Reconstruction\\December 2026
 \end{center}
 
 \begin{abstract}
-We evaluate dynamic driving-scene reconstruction on eight Waymo validation
-sequences, using Street Gaussians as the main method, EmerNeRF as a neural
-radiance field comparison, and SplatAD for joint camera/LiDAR synthesis.
-Across 223 held-out views, a common RGB evaluator gives StreetGS 34.793 dB
-PSNR at 53.428 frames/s, EmerNeRF 31.755 dB at 0.116 frames/s, and SplatAD
-34.070 dB at 24.172 frames/s. Among these three, SplatAD has the lowest mean LPIPS, 0.0733,
-and achieves squared symmetric LiDAR Chamfer distance of 0.4739~m$^2$.
-Refining tracks improves PSNR by 2.16~dB on moving-vehicle boxes and by
-0.04~dB on background pixels. We demonstrate vehicle removal and translation
-without retraining. In a separate StreetCrafter ablation, diffusion reduces
-mean FID at a 3~m lateral shift from 112.72 to 98.23 while held-out PSNR
-falls by 0.47~dB. Sensor-input differences and the lack of repeated seeds limit
-causal and statistical conclusions.
+We benchmark dynamic driving-scene reconstruction on eight Waymo validation
+sequences using Street Gaussians (StreetGS) as our primary 3D Gaussian Splatting
+(3DGS) baseline, comparing it against an alternative 3DGS method (SplatAD) and
+a Neural Radiance Field method (EmerNeRF). Across 223 held-out views under a
+common RGB evaluator, StreetGS achieves the highest mean PSNR (34.793~dB) and
+rendering speed (53.428~frames/s), ahead of SplatAD (34.070~dB, 24.172~frames/s,
+and the lowest LPIPS at 0.0733) and EmerNeRF (31.755~dB, 0.116~frames/s).
+Refining tracked vehicle poses improves StreetGS PSNR by 2.16~dB inside
+moving-vehicle boxes while changing background PSNR by 0.04~dB. We also verify
+distinctive capabilities of the two 3DGS architectures---render-time vehicle
+editing in StreetGS and joint camera--LiDAR synthesis in SplatAD (0.4739~m$^2$
+squared symmetric Chamfer distance). Beyond recorded-route reconstruction, our
+main exploration investigates lateral novel-view extrapolation by adapting
+StreetCrafter's LiDAR-conditioned video diffusion supervision to the same splits
+and benchmarking all five model configurations at 2~m and 3~m camera shifts.
+Against a matched control trained from the same 7,000-update checkpoint,
+diffusion lowers mean 3~m Fr\'echet Inception Distance (FID) from 112.72 to
+98.23 across all eight scenes, while reducing recorded-route held-out PSNR by
+0.47~dB. Sensor-input differences and single-seed runs limit causal and
+statistical conclusions.
 \end{abstract}
 
 \section{Introduction}
-Driving-scene reconstruction must preserve background appearance and vehicle
-motion while rendering efficiently. Whole-image scores can conceal errors on
-small moving actors. Does refining vehicle poses improve reconstruction
-where vehicles move? Can diffusion supervision improve views from an adjacent
-lane, and what does it cost on the recorded trajectory? Using Waymo sequences \cite{waymo}, we compare
-Gaussian and NeRF reconstructions, test vehicle editing, and evaluate LiDAR
-synthesis. Our contribution is an implementation and evaluation of existing
-methods, with data adapters, editing code and common metrics, benchmarked
-against both matched baselines and published Waymo reference results
-\cite{streetgs} while documenting protocol and hardware differences.
+Driving-scene reconstruction must accurately recover static road geometry and
+moving traffic participants while rendering efficiently. Evaluating a single
+model only along the recorded camera trajectory leaves two practical questions
+unanswered: how does an explicit 3DGS baseline compare against alternative 3DGS
+and NeRF formulations on the same driving sequences, and what happens when the
+virtual camera moves laterally into an adjacent lane to observe previously
+occluded regions?
+
+We organize our study into two parts on eight Waymo Open Dataset \cite{waymo}
+validation sequences. First, we establish Street Gaussians (StreetGS)
+\cite{streetgs} as our primary 3DGS baseline and compare it directly against an
+alternative 3DGS method, SplatAD \cite{splatad}, and a NeRF method, EmerNeRF
+\cite{emernerf}, under a common RGB evaluation protocol. Within this baseline
+benchmark, we ablate StreetGS's vehicle pose refinement on moving-vehicle
+regions and verify two representative 3DGS capabilities: render-time actor
+editing in StreetGS and joint camera--LiDAR rendering in SplatAD.
+
+Second, we explore off-trajectory novel-view extrapolation as our primary
+extension beyond the baseline benchmark. Because standard 3DGS fits only
+recorded camera views, lateral camera shifts expose unobserved road surfaces
+and disoccluded edges. We adapt StreetCrafter \cite{crafter} to the same eight
+splits to test whether LiDAR-conditioned video diffusion supervision improves
+2~m and 3~m laterally shifted views, isolate the effect of diffusion using a
+matched control branch, benchmark all five configurations on identical shifted
+trajectories, and quantify the resulting trade-off on recorded-route accuracy.
 
 \section{Related work}
 \textbf{Radiance fields and 3D Gaussian Splatting.}
@@ -91,24 +112,25 @@ via spherical-coordinate LiDAR rasterization, rolling-shutter compensation,
 MCMC refinement \cite{3dgsmcmc} and learned appearance, intensity and ray-drop
 decoders.
 
-\textbf{Relation to this work.}
-We adopt Street Gaussians \cite{streetgs} as our primary real-time, track-based
-3DGS method on the eight Waymo Open Dataset \cite{waymo} validation sequences
-configured in the authors' repository, and evaluate it against track-free
-implicit reconstruction (EmerNeRF \cite{emernerf}) under a shared RGB protocol
-using PSNR, SSIM \cite{ssim} and AlexNet LPIPS \cite{lpips}. We further
-demonstrate render-time vehicle removal and translation on a trained StreetGS
-checkpoint without retraining, and extend the study to joint camera--LiDAR
-synthesis with SplatAD \cite{splatad}, whose original paper evaluates PandaSet,
-Argoverse~2 and nuScenes rather than Waymo.
-
-StreetCrafter \cite{crafter} uses LiDAR-conditioned video diffusion to
-synthesize views beyond the recorded path. Its dynamic Gaussian variant
-distils those images into a StreetGS-based model. We evaluate this variant
-and isolate the contribution of the generated views with a matched control.
+\textbf{Off-trajectory novel-view synthesis and relation to this work.}
+StreetCrafter \cite{crafter} conditions a video diffusion model on LiDAR
+projections to synthesize views along shifted camera trajectories and distils
+those targets into a StreetGS-based dynamic Gaussian representation. In this
+project, we first benchmark StreetGS \cite{streetgs} against an alternative
+3DGS method (SplatAD \cite{splatad}, whose paper benchmarks PandaSet,
+Argoverse~2 and nuScenes rather than Waymo) and a track-free NeRF baseline
+(EmerNeRF \cite{emernerf}) under a shared RGB protocol using PSNR, SSIM
+\cite{ssim} and AlexNet LPIPS \cite{lpips}, alongside supporting demonstrations
+of StreetGS render-time actor editing and SplatAD LiDAR rendering. We then
+adapt StreetCrafter \cite{crafter} to the same Waymo benchmark to conduct a
+matched diffusion ablation and a unified five-model lateral extrapolation study.
+Our engineering contributions are the matched Waymo adapters and splits, the
+controlled track and diffusion experiments, the render-time vehicle translation
+tool, exact KD-tree LiDAR evaluation and the common shifted-trajectory
+evaluation across all methods.
 
 \section{Methods}
-\subsection{Street Gaussians}
+\subsection{Primary 3DGS baseline: Street Gaussians}
 Street Gaussians \cite{streetgs} represents the background and tracked vehicles
 as separate sets of learnable 3D Gaussians. Each primitive stores a position,
 shape, opacity and appearance. A vehicle's local coordinates are transformed
@@ -118,20 +140,49 @@ renderer projects and alpha-composites the visible primitives. We retain the
 upstream image, mask and LiDAR-depth supervision and scene-specific settings.
 Separating actors also permits editing one vehicle without changing the others.
 
-\subsection{EmerNeRF and SplatAD}
-EmerNeRF \cite{emernerf} is our implicit-field comparison. Its configuration
-enables dynamic, flow, shadow and sky components and uses LiDAR supervision;
-feature lifting is disabled for this RGB experiment. It learns scene motion
-without the vehicle tracks supplied to StreetGS.
+\subsection{Comparative baselines: SplatAD and EmerNeRF}
+SplatAD \cite{splatad} is our alternative 3DGS comparison. It uses Gaussians
+for both camera and LiDAR rendering, including sensor motion during
+rolling-shutter acquisition. Learned decoders produce camera appearance and
+LiDAR intensity/ray-drop predictions. We retain its native model, MCMC
+refinement \cite{3dgsmcmc}, optimizers and losses. It is trained as a separate
+model rather than attaching a LiDAR renderer to a StreetGS checkpoint.
 
-SplatAD \cite{splatad} uses Gaussians for both camera and LiDAR rendering,
-including sensor motion during rolling-shutter acquisition. Learned decoders
-produce camera appearance and LiDAR intensity/ray-drop predictions. We retain
-its native model, MCMC refinement \cite{3dgsmcmc}, optimizers and losses. It is
-trained as a separate model, rather than attaching a LiDAR renderer to a
-StreetGS checkpoint.
+EmerNeRF \cite{emernerf} is our implicit-field (NeRF) comparison. Its
+configuration enables dynamic, flow, shadow and sky components and uses LiDAR
+supervision; feature lifting is disabled for this RGB experiment. It learns
+scene motion without the vehicle tracks supplied to StreetGS.
 
-\clearpage
+\textbf{Scope of the comparison.}
+We compare the three baseline systems under their respective input assumptions.
+The paired track-refinement and diffusion experiments each change a single
+training setting within one implementation. We use one seed per configuration,
+so the bootstrap intervals describe variation across scenes.
+
+\subsection{Novelty extension: Diffusion-supervised novel-view extrapolation}
+\label{sec:method_crafter}
+To improve rendering beyond the recorded trajectory, we adapt StreetCrafter's
+dynamic Gaussian implementation \cite{crafter}---itself built on StreetGS---to our
+eight Waymo FRONT splits and predicted tracks. To isolate the effect of
+diffusion supervision from codebase or initialization differences, we run a
+paired two-branch experiment per scene. Both branches use StreetCrafter's
+renderer and losses, omit COLMAP and start from the exact same 7,000-update
+checkpoint for each scene before continuing to 30,000 updates.
+
+The control branch continues training on recorded views alone. The enhanced
+branch uses the released multi-camera video diffusion weights to synthesize
+novel-view targets from LiDAR projections and current scene renders at updates
+7,000, 12,000, 17,000 and 22,000. Once synthetic targets are available, the
+training sampler draws a novel view with probability 0.4 and applies a masked
+image loss to the lower 60\% of the frame:
+\begin{equation}
+  \mathcal L_{\rm novel}=0.1\big[0.09\,L_1+0.1(1-\mathrm{SSIM})
+  +\mathrm{LPIPS}\big].
+\end{equation}
+Both branches render directly from 3D Gaussians at inference without invoking
+the diffusion model. The standalone StreetGS run provides a reference for the
+full original system, while the paired branches isolate diffusion supervision.
+
 \section{Experimental setup}
 \subsection{Sequences, splits and preprocessing}
 We use the eight Waymo validation scenes selected by the pinned StreetGS
@@ -170,10 +221,14 @@ test images do not make SplatAD a strictly matched-input ablation of the other
 methods.
 
 \subsection{Training and compute}
-Each of the three original methods runs 30,000 updates with seed 0 after a separate 100-update pilot.
-Slurm/tmux jobs use one 48~GB NVIDIA L40, eight CPU cores and 64~GB host RAM.
-Optimizers, losses and sampling remain method-specific; EmerNeRF uses 8,192
-rays per update. Equal update counts do not imply equal computation or convergence.
+Each of the three baseline methods runs 30,000 updates with seed 0 after a
+separate 100-update pilot. Slurm/tmux jobs use one 48~GB NVIDIA L40, eight CPU
+cores and 64~GB host RAM. Optimizers, losses and sampling remain
+method-specific; EmerNeRF uses 8,192 rays per update. Equal update counts do
+not imply equal computation or convergence. For the paired StreetCrafter
+novel-view experiment (Section~\ref{sec:novel}), both branches train to 30,000
+updates on an NVIDIA RTX~8000 and are re-rendered and timed on the L40 under
+the common evaluation protocol.
 
 \subsection{Evaluation protocol}
 All RGB methods are scored from saved 8-bit PNGs against the same ground-truth
@@ -183,11 +238,13 @@ with one warm-up and the first measured view excluded; image I/O and metrics
 are excluded. StreetGS and EmerNeRF are timed in the same allocation, SplatAD
 separately. Concurrent jobs may share the host. Training time includes startup,
 caching and checkpoints, but excludes conversion, the pilot and separate final
-evaluation. Dependency versions are recorded in the README and pinned configs.
+evaluation. Metric definitions for SplatAD LiDAR synthesis and shifted-trajectory
+extrapolation are detailed in Sections~\ref{sec:capabilities} and~\ref{sec:novel}.
+Dependency versions are recorded in the README and pinned configs.
 
 \clearpage
-\section{RGB reconstruction results}
-\subsection{Eight-scene averages}
+\section{Baseline comparison: StreetGS vs. SplatAD and EmerNeRF}
+\subsection{Eight-scene RGB averages and statistical comparison}
 For each image-quality metric $m$, we first average over the held-out views $T_s$ of scene
 $s$, then give every scene equal weight:
 \begin{equation}
@@ -202,9 +259,10 @@ evaluator and matched StreetGS retiming. All final image scores are finite.
 \begin{table}[H]
 \centering
 \caption{Equal-scene-weight RGB results. Bold marks the best mean quality or
-FPS. All image scores include eight scenes. * SplatAD training time
-averages seven standard runs. Scene 090's successful repeat included diagnostic
-overhead and contributes only to quality and rendering metrics.}
+FPS. All image scores include eight scenes. * The first SplatAD run for scene
+090 produced nonfinite values. We used the repeat with the same inputs and
+seed for quality and rendering metrics. Training time averages the seven
+standard runs because the repeat included diagnostic checks.}
 \label{tab:rgb}
 \small
 \begin{tabular}{lrrrrr}
@@ -222,17 +280,16 @@ scene on average, compared with 43.47 minutes for StreetGS. These timings
 describe our implementations and allocations, not a universal speed ratio
 between implicit and explicit representations.
 
-Among the original three methods, SplatAD has the lowest LPIPS, 0.0733 versus 0.0774 for StreetGS. The gap is
-small and has no repeated-seed uncertainty estimate. A better LPIPS score
-alongside lower PSNR/SSIM shows that the metrics need not rank methods
-identically; it does not establish that SplatAD is better in every region.
+Among the three baseline methods, SplatAD has the lowest LPIPS, 0.0733 versus
+0.0774 for StreetGS. The gap is small and has no repeated-seed uncertainty
+estimate. A better LPIPS score alongside lower PSNR/SSIM shows that the metrics
+need not rank methods identically; it does not establish that SplatAD is better
+in every region.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{per_scene_psnr.pdf}
-\caption{Per-scene PSNR using the common evaluator. These are scene means,
-not individual views. The comparison includes the successful SplatAD repeat
-for scene 090.}
+\caption{Mean held-out PSNR for each scene under the common evaluator.}
 \label{fig:psnr}
 \end{figure}
 
@@ -262,8 +319,8 @@ between scenes rather than between training seeds. They are likely too narrow
 with only eight scenes and are not corrected for the six comparisons. StreetGS
 leads EmerNeRF on all three metrics with intervals that exclude zero. Against
 SplatAD, the PSNR and LPIPS intervals include zero and the SSIM interval only
-narrowly excludes it, so these results do not clearly separate the two methods.
-The SplatAD rows also retain its input differences and the recovered scene 090 run.
+narrowly excludes it, so these results do not clearly separate the two 3DGS
+methods.
 
 \subsection{Comparison with published results}
 Table~\ref{tab:paper} compares our eight-scene StreetGS and EmerNeRF results
@@ -305,7 +362,7 @@ Yan et al.~\cite{streetgs} also report moving-object PSNR$^*$ (30.23 vs.\
 SplatAD~\cite{splatad} is omitted because its paper benchmarks PandaSet,
 Argoverse~2 and nuScenes rather than Waymo.
 
-\subsection{Rendered views and local artifacts}
+\subsection{Rendered views and dynamic-vehicle track refinement}
 \begin{figure}[H]
 \centering
 \includegraphics[width=.94\linewidth]{rgb_181.png}
@@ -319,8 +376,9 @@ renders, not generated illustrations.}
 The static road layout is reproduced by all three methods in
 Figure~\ref{fig:rgb}, but the moving SUV separates their behavior more clearly.
 EmerNeRF's vehicle contains overlapping, blurred structure, whereas the
-object-based reconstructions preserve a more coherent silhouette. This single
-example illustrates why whole-image averages can conceal local motion errors.
+object-based 3DGS reconstructions preserve a more coherent silhouette. This
+single example illustrates why whole-image averages can conceal local motion
+errors.
 
 \begin{figure}[H]
 \centering
@@ -336,7 +394,7 @@ StreetGS, 19.57~dB for EmerNeRF and 27.36~dB for SplatAD. These scores cover
 all moving-vehicle boxes in the view, including pixels outside the crop.
 
 \clearpage
-\subsection{Does track refinement help moving vehicles?}
+\textbf{Does track refinement help moving vehicles?}
 We repeated all eight StreetGS runs for 30,000 updates with the same tracks,
 initial point clouds, splits, seed and GPU type, setting
 \texttt{model.nsg.opt\_track} to false. This keeps each vehicle on its supplied
@@ -355,7 +413,7 @@ views with nonempty vehicle regions.
 as model inputs. StreetGS uses predicted tracks. Gains quoted in the text are
 computed before rounding.}
 \begin{tabular}{lrrr}
-\toprule Method & Full view & Moving vehicles & Background \\
+\toprule Method & Full view (dB) $\uparrow$ & Moving vehicles (dB) $\uparrow$ & Background (dB) $\uparrow$ \\
 \midrule
 \RegionRows
 \bottomrule
@@ -393,115 +451,15 @@ localizes a placement error near the image boundary but cannot separate
 pose updates from interpolation.
 
 \clearpage
-\section{Novel-view enhancement with StreetCrafter}
-\label{sec:novel}
-\subsection{Does diffusion help beyond the recorded path?}
-The original RGB benchmark holds out timestamps along the driven route.
-Moving the camera sideways also reveals surfaces that the training cameras
-may never have seen. We test whether synthetic supervision helps fill those
-gaps and whether the same model preserves detail on the recorded route.
+\subsection{Additional 3DGS capabilities: actor editing and LiDAR synthesis}
+\label{sec:capabilities}
+Beyond recorded-route RGB reconstruction, the two 3DGS baselines support
+distinctive downstream capabilities that track-free RGB NeRF baselines do not
+natively offer. We briefly verify render-time vehicle editing in StreetGS and
+joint camera--LiDAR synthesis in SplatAD as supporting capability studies
+before presenting our main novelty experiment in Section~\ref{sec:novel}.
 
-\textbf{Matched experiment.} We adapt StreetCrafter's dynamic Gaussian
-implementation \cite{crafter} to our eight FRONT splits and predicted tracks.
-Both branches use its renderer and losses, omit COLMAP and share the same
-7,000-update checkpoint for each scene. We train to 30,000 updates on an
-RTX~8000. The control continues with recorded views. The enhanced branch
-uses the released multi-camera diffusion weights to generate targets from
-LiDAR projections and scene renders at updates 7,000, 12,000, 17,000 and
-22,000. Once targets are available, the sampler chooses a novel view with
-probability 0.4. For these views we apply the masked image loss to the lower 60\% of the image,
-\[
-  \mathcal L_{\rm novel}=0.1\big[0.09\,L_1+0.1(1-\mathrm{SSIM})
-  +\mathrm{LPIPS}\big].
-\]
-Both branches render directly from Gaussians at inference. The separate
-original StreetGS run provides a reference for the complete system.
-Only the paired branches isolate diffusion supervision.
-
-\subsection{Held-out views and shifted trajectories}
-We re-render both branches on the L40 using the same 223 held-out frames,
-reference PNGs, metrics and timing exclusions as the original methods.
-Table~\ref{tab:matched} reports the matched pair separately from
-Table~\ref{tab:rgb}. The timing measures rendering alone and excludes
-the cost of generating training targets.
-
-\begin{table}[H]\centering\small
-\caption{StreetCrafter on the recorded route. The two branches share the same initial scene fit.}
-\label{tab:matched}
-\begin{tabular}{lrrrr}
-\toprule Supervision & PSNR (dB) $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & FPS $\uparrow$\\
-\midrule
-Recorded only & 31.519 & 0.9050 & 0.0382 & 36.93\\
-With diffusion & 31.048 & 0.8997 & 0.0423 & 38.24\\
-\bottomrule
-\end{tabular}
-\end{table}
-All three held-out quality metrics worsen with diffusion. The mean PSNR
-change is $-0.471$~dB (95\% interval $[-0.707,-0.273]$).
-The FPS difference has an interval of $[-0.18,3.17]$, so we cannot infer
-a speed gain. We use 20,000 paired scene bootstrap resamples with seed 206
-for this section, giving every scene equal weight.
-
-\textbf{Shift protocol.} We offset the FRONT camera 2 or 3~m perpendicular
-to measured ego motion at each of 909 timestamps, preserving orientation.
-We transform the same displacement into each model's coordinates and retain
-native sensor timing, including SplatAD's motion correction. These are
-the shift magnitudes used to generate supervision. The experiment measures
-performance along those paths, including training timestamps. It does not
-establish generalization to arbitrary new trajectories.
-
-\clearpage
-\subsection{How far does the improvement extend?}
-No ground-truth camera recorded the shifted paths. For each scene we compare
-the distribution of encoded shifted frames to the corresponding real FRONT
-video using Fr\'echet Inception Distance (FID, 2,048-dimensional pool features).
-The short, correlated sequences make FID useful for paired comparisons
-within this protocol. It cannot verify geometric accuracy, and our scene
-selection and split differ from the published StreetCrafter benchmark.
-
-\begin{table}[H]\centering\small
-\caption{Eight-scene means on shifted paths. Lower is better. Warp is mean
-absolute RGB error multiplied by 1,000 on a shared five-model mask.}
-\label{tab:shift}
-\begin{tabular}{lrrrr}
-\toprule & \multicolumn{2}{c}{FID} & \multicolumn{2}{c}{Warp}\\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Model & 2 m & 3 m & 2 m & 3 m\\
-\midrule
-StreetGS & 92.60 & 115.10 & 8.77 & 9.41\\
-EmerNeRF & 122.40 & 146.95 & 8.93 & \textbf{9.28}\\
-SplatAD & 93.13 & 122.72 & 8.72 & 9.46\\
-\midrule
-StreetCrafter control & 90.19 & 112.72 & 9.54 & 10.84\\
-StreetCrafter with diffusion & \textbf{82.31} & \textbf{98.23} & \textbf{8.61} & 9.62\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Diffusion gives the lowest mean FID at both offsets. Relative to its control,
-FID falls by 8.74\% at 2~m and 12.86\% at 3~m. At 2~m, scenes 090 and 150
-worsen by 2.33 and 4.31 points. At 3~m all eight improve. The paired 95\%
-intervals for the changes are $[-15.58,-1.20]$ and $[-21.39,-8.83]$.
-Newly visible road surfaces offer one possible explanation for the larger
-gain at 3~m, though FID does not identify which regions caused it.
-
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{shift026.png}
-\caption{Scene 026, frame 50, 3~m shift. The control shows a bright streak
-on the road to the left of the pickup. The diffusion-guided model produces
-a more continuous road surface. The pickup is poorly resolved in the
-EmerNeRF view despite its low aggregate warp error.}
-\end{figure}
-
-\textbf{Temporal consistency.} We estimate bidirectional DIS optical flow
-at $640\times428$ and warp adjacent 10~Hz frames. We average absolute RGB
-differences on $[0,1]$ over in-bounds pixels with at most one pixel of cycle
-error in every model, then over pairs and scenes. Smooth or blurred images
-can score well. At 3~m diffusion improves on its control but ranks behind
-the three original methods on this measure.
-
-\clearpage
-\section{Object-level editing}
+\textbf{Object-level editing (StreetGS).}
 We use the trained StreetGS scene 181 checkpoint to edit vehicle
 \texttt{obj\_001}, a silver SUV. Frames 44--104 provide a 61-frame clip. The
 four rendered variants are the original scene, vehicle removal, and translations
@@ -533,15 +491,11 @@ translations preserve the scene's Gaussian count, zero offset restores the
 original floating-point render within $10^{-6}$, and the checkpoint SHA256
 is unchanged. The comparison video contains 61 frames at 10~FPS, lasting
 6.1~seconds. These checks establish that the intended actor was edited;
-they do not score the realism of the edited scene.
+they do not score the realism of the edited scene. No retraining, inpainting
+or physical relighting is performed: newly exposed surfaces can be incomplete,
+and road shadows or reflections may remain at the original position.
 
-No retraining, inpainting or physical relighting is performed. Newly exposed
-surfaces can be incomplete, and road shadows or reflections may remain at the
-original position. There is no edited ground truth, collision check or formal
-physical-consistency score, so reconstruction PSNR is not assigned to the edits.
-
-\section{LiDAR synthesis with SplatAD}
-\subsection{Sensor evaluation and metric definitions}
+\textbf{Joint LiDAR synthesis (SplatAD).}
 SplatAD renders held-out TOP-LiDAR scans, predicts intensity and ray-drop
 probability, and reconstructs a return cloud in sensor coordinates. We compare
 predicted returns $P$ and observed returns $Q$ in metres using squared symmetric
@@ -553,7 +507,6 @@ Chamfer distance:
 The unit is m$^2$, not metres. Exact CPU KD-tree nearest-neighbor searches
 replace a quadratic pairwise-distance matrix for evaluation; a brute-force
 reference checks the definitions. Invalid or empty clouds fail validation.
-
 Depth MAE and RMSE compare rendered ranges on observed returning rays,
 including rays the model predicts as dropped. Intensity is min/max-normalized
 per scan. The reported RMSE first averages per-scan RMSE within a scene and
@@ -561,11 +514,10 @@ then across scenes; it is not a pooled global RMSE. This evaluation does not
 provide equivalent LiDAR-synthesis scores for StreetGS or EmerNeRF.
 
 \clearpage
-\subsection{LiDAR results and geometry}
 \begin{table}[H]
 \centering
-\caption{SplatAD held-out LiDAR results, averaged within each scene. Scene 090
-uses its diagnostic repeat. Depth metrics have units of metres.}
+\caption{SplatAD held-out LiDAR results, averaged within each scene.
+Depth metrics are in metres.}
 \label{tab:lidar}
 \begin{tabular}{lrrrr}
 \toprule Scene & CD$_2$ (m$^2$) $\downarrow$ & MAE (m) $\downarrow$ & RMSE (m) $\downarrow$ & FPS $\uparrow$ \\
@@ -601,100 +553,107 @@ not performed a range-binned attribution or isolated those errors to a specific
 physical cause.
 
 \clearpage
-\section{Failure analysis and limitations}
-\subsection{StreetGS appearance errors}
-We screened the 223 held-out views for large RGB differences in locally
-smooth reference regions, then checked selected crops in neighboring test
-views. The examples illustrate specific failures, not their prevalence.
+\section{Novelty exploration: Diffusion-supervised novel-view extrapolation}
+\label{sec:novel}
+\subsection{Motivation and shifted-trajectory protocol}
+The baseline benchmark in Section~5 holds out timestamps along the recorded
+driving route. Moving the camera laterally into an adjacent lane exposes road
+surfaces, parked vehicles and building edges that the training views barely
+observed. Following the paired StreetCrafter design introduced in
+Section~\ref{sec:method_crafter}, we test whether supervising a StreetGS-based
+model with LiDAR-conditioned video diffusion targets improves lateral
+extrapolation, how it ranks against all three baseline methods on identical
+shifted trajectories, and what fidelity cost it introduces on the recorded
+route.
+
+\textbf{Shift protocol.} We offset the FRONT camera 2 or 3~m perpendicular
+to measured ego motion at each of 909 timestamps, preserving orientation.
+We transform the same displacement into each model's coordinates and retain
+native sensor timing, including SplatAD's motion correction. These are
+the shift magnitudes used to generate supervision. The experiment measures
+performance along those paths, including training timestamps. It does not
+establish generalization to arbitrary new trajectories.
+
+\subsection{Trade-off on the recorded route (matched ablation)}
+We re-render both StreetCrafter branches on the L40 using the same 223 held-out
+frames, reference PNGs, metrics and timing exclusions as the baseline methods.
+Table~\ref{tab:matched} reports the matched pair separately from
+Table~\ref{tab:rgb}. The timing measures Gaussian rendering alone and excludes
+the cost of generating diffusion targets during training.
+
+\begin{table}[H]\centering\small
+\caption{StreetCrafter on the recorded route. Both branches share the same
+7,000-update scene fit before diverging.}
+\label{tab:matched}
+\begin{tabular}{lrrrr}
+\toprule Supervision & PSNR (dB) $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & FPS $\uparrow$\\
+\midrule
+Recorded only & 31.519 & 0.9050 & 0.0382 & 36.93\\
+With diffusion & 31.048 & 0.8997 & 0.0423 & 38.24\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All three held-out quality metrics worsen with diffusion. The mean PSNR
+change is $-0.471$~dB (95\% interval $[-0.707,-0.273]$).
+The FPS difference has an interval of $[-0.18,3.17]$, so we cannot infer
+a speed gain. We use 20,000 paired scene bootstrap resamples with seed 206
+for this section, giving every scene equal weight.
+
+\subsection{Five-model shifted-trajectory benchmark}
+For each scene, we compare shifted renders with the real FRONT video using
+Fr\'echet Inception Distance (FID, 2,048-dimensional pool features). The
+camera recorded only the original route, so FID measures distributional
+similarity and cannot verify geometry at individual shifted viewpoints.
+We compare methods on the same short sequences. Our scenes and split
+differ from the published StreetCrafter benchmark.
+
+\begin{table}[H]\centering\small
+\caption{Eight-scene means on shifted paths. Lower is better. Warp is mean
+absolute RGB error multiplied by 1,000 on a shared five-model mask.}
+\label{tab:shift}
+\begin{tabular}{lrrrr}
+\toprule & \multicolumn{2}{c}{FID $\downarrow$} & \multicolumn{2}{c}{Warp ($\times 10^3$) $\downarrow$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & 2 m & 3 m & 2 m & 3 m\\
+\midrule
+StreetGS & 92.60 & 115.10 & 8.77 & 9.41\\
+EmerNeRF & 122.40 & 146.95 & 8.93 & \textbf{9.28}\\
+SplatAD & 93.13 & 122.72 & 8.72 & 9.46\\
+\midrule
+StreetCrafter control & 90.19 & 112.72 & 9.54 & 10.84\\
+StreetCrafter with diffusion & \textbf{82.31} & \textbf{98.23} & \textbf{8.61} & 9.62\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ranking changes with the camera path. StreetGS leads on recorded-route
+PSNR, while diffusion gives the lowest mean FID across all five models at both
+offsets. Relative to its matched control, FID falls by 8.74\% at 2~m and
+12.86\% at 3~m. At 2~m, scenes 090 and 150 worsen by 2.33 and 4.31 points. At
+3~m all eight improve. The paired 95\% intervals for the changes are
+$[-15.58,-1.20]$ and $[-21.39,-8.83]$. Newly visible road surfaces offer one
+possible explanation for the larger gain at 3~m, though FID does not identify
+which regions caused it.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{probe.png}
-\caption{Scene 026, frame 4, bounds $[25,291,185,411)$. Left to right:
-reference, StreetGS, best single Gaussian removal, and locally smoothed sky.
-Only the sky intervention clears the bright spot between the branches.}
+\includegraphics[width=\linewidth]{shift026.png}
+\caption{Scene 026, frame 50, 3~m shift. The control shows a bright streak
+on the road to the left of the pickup. The diffusion-guided model produces
+a more continuous road surface. The pickup is poorly resolved in the
+EmerNeRF view despite its low aggregate warp error.}
 \end{figure}
-\textbf{Testing a suspected floater.}
-In a $24\times24$ patch centered at $(105,351)$, 80 pixels had mean absolute
-RGB error above 50 on the 8-bit scale. We hid each of 2,021 candidate
-background Gaussians individually, selecting centers within their projected
-radius plus 17 pixels of the patch center. The best removal reduced patch
-MAE from 19.64 to 19.60 and left all 80 high-error pixels. Keeping geometry
-fixed and replacing only the sky contribution before compositing with the
-per-channel median of the surrounding $48\times48$ window (patch excluded)
-reduced MAE to 5.74 and the count to zero. This implicates the sky layer
-over a single floating primitive. It does not rule out floaters elsewhere.
 
-\begin{figure}[H]\centering
-\includegraphics[width=.84\linewidth]{case_181.png}
-\caption{Scene 181, frame 128, bounds $[996,183,1156,303)$. The reference
-(left) shows green. Both StreetGS (center) and fixed tracks (right) show red.}
-\end{figure}
-\textbf{Missed signal change.}
-The reference changes from red at frame 120 to green at 124. The red lamp
-remains bright in both variants for five consecutive test views (124, 128,
-132, 136 and 140). By 144 the green lamp is visible alongside residual red.
-The signal belongs to the static background, which has no explicit lamp-state
-model. Adjusting vehicle tracks therefore leaves this change unresolved.
-
-\textbf{Distant detail.}
-We grouped StreetGS RGB errors at projected LiDAR samples by camera-axis
-depth, pooled squared channel errors within each scene and band, then averaged
-the eight scene PSNRs. Scores were 35.76~dB below 20~m, 34.63~dB from 20 to
-under 50~m and 33.89~dB at 50~m or beyond. Far scores were lower than near
-scores in seven scenes. Small distant features occupy fewer pixels, but the
-sampled surfaces also differ by range. These measurements cover only pixels
-with LiDAR support.
+\textbf{Temporal consistency.} We estimate bidirectional DIS optical flow
+at $640\times428$ and warp adjacent 10~Hz frames. We average absolute RGB
+differences on $[0,1]$ over in-bounds pixels with at most one pixel of cycle
+error in every model, then over pairs and scenes. Smooth or blurred images
+can score well. At 3~m diffusion improves on its control but ranks behind
+the three baseline methods on this measure.
 
 \clearpage
-\subsection{Scene 090 numerical failure and recovery}
-The initial SplatAD run completed its iteration budget but failed held-out
-LiDAR evaluation. Its last finite logged total loss was 0.02101 at step
-23,400; the first logged NaN was at 23,450. With logging every 50 steps, the
-exact failing update cannot be recovered. The final checkpoint had nonfinite
-Gaussian parameters, LiDAR decoder weights, learned motion parameters and
-optimizer moments. At held-out frame 4, all 327,680 ray-drop logits were NaN,
-producing an empty predicted cloud against 152,459 finite target points.
-The metric rejected the result rather than assigning a zero error.
-
-An input audit found all 103 cached scans finite, with valid return masks,
-normalized intensities, bounded point-time offsets, finite poses and positive
-actor dimensions. Independent reprojection with the official Waymo SDK checked
-all 169,600 beams in frames 0, 4, 50 and 102. Returned coordinates agreed with
-the cache within $4.17\times10^{-6}$~m. This supports the sampled geometry
-conversion; it does not prove every adapter operation or frame is correct.
-
-The native trainer lacked an explicit finite-loss stop and continued updating
-after corruption. A separate diagnostic repeat retained the inputs, seed,
-training hyperparameters and 30,000-update budget, adding stage-wise finite
-checks and backward anomaly detection near the original failure window.
-It completed without reproducing the failure, then passed all 25 held-out
-RGB/LiDAR pairs. Its metrics are explicitly used for scene 090 in this report;
-the original failed run and checkpoint remain preserved. We did not search
-multiple seeds for the best score. The original triggering operation remains
-unknown, and recovery does not remove this observed stability issue.
-
-\subsection{Other limits on interpretation}
-EmerNeRF scene 026 showed large flow norms and cycle loss, but finite final
-RGB scores. We retain it in the averages and do not infer reliable scene flow
-without ground-truth flow evaluation. The visible moving-vehicle artifacts in
-other sampled scenes also warrant inspection beyond whole-image metrics.
-
-StreetGS uses predicted object tracks, SplatAD uses ground-truth cuboids and
-different sensor corrections, and EmerNeRF does not use those tracks.
-Therefore, the ranking reflects our full configurations, not an isolated
-architectural effect. The models receive the same iteration budget, not equal
-wall time or guaranteed convergence. SplatAD's diagnostic training overhead
-prevents a fair eight-scene training-time mean. FPS can vary with host sharing
-and allocation, and these values should not be compared directly with a
-paper's FPS obtained on different hardware or sensor protocols.
-
-All original runs use one seed; the scene 090 repeat is a diagnostic recovery,
-not a repeated-seed study. The intervals in Table~\ref{tab:stats} cover variation
-between scenes only, and we make no significance claim for the small LPIPS gap. Visual assessment is sampled, not exhaustive,
-and novel traffic layouts and arbitrary camera trajectories remain unevaluated.
-
-\clearpage
-\subsection{When the shifted path jumps}
+\subsection{Sensitivity to trajectory instability}
+\label{sec:reversals}
 Near a stop, small changes in measured ego position can reverse the lateral
 offset. Scenes 006, 105, 134 and 181 contain turns of over 90 degrees
 between successive displacement directions. At 3~m only 7.5\% of pixels
@@ -703,7 +662,6 @@ on average pass the shared mask in scene 134. We omit 8 of 901 pairs at
 On the four scenes without reversals the 3~m FID change remains favorable
 at $-10.28$ points (95\% interval $[-14.23,-5.84]$). At 2~m the interval
 $[-6.93,3.32]$ includes zero. The larger shift provides stronger evidence.
-
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.96\linewidth]{shift_fid.png}
@@ -721,21 +679,121 @@ to 0.00777 at 2~m and from 0.00989 to 0.00857 at 3~m. A future evaluation
 could use vehicle heading near stops and a synchronized side camera
 to check the content generated in newly visible areas.
 
-\section{Conclusion}
-Among the original three methods, StreetGS offers the strongest mean PSNR/SSIM and RGB speed,
-while SplatAD achieves a slightly lower LPIPS and adds joint LiDAR synthesis.
-EmerNeRF is slower and shows local dynamic-object artifacts in the reviewed
-views. StreetGS's explicit actor representation supports reproducible removal
-and translation without modifying the checkpoint. LiDAR evaluation reveals
-long-range limitations that RGB scores do not expose. The scene 090 failure
-also demonstrates why numerical checks and preserved failure records matter.
-Track refinement helps moving vehicles on average but can misplace an
-individual vehicle. StreetCrafter improves shifted-view FID most consistently
-at 3~m while losing fidelity on the recorded route. For adjacent-lane views
-we favor diffusion, while StreetGS remains the strongest choice here for
-held-out PSNR and speed.
+\clearpage
+\section{Results analysis and discussion}
+\subsection{StreetGS failure analysis}
+A bright spot between branches and a traffic signal occupy few pixels.
+Both can be hard to detect from whole-image PSNR. We screened 223 held-out
+views for large local RGB errors in smooth regions and examined neighboring
+frames to distinguish a persistent error from a missed change.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{probe.png}
+\caption{Scene 026, frame 4. From left to right, the camera image, StreetGS,
+the best single Gaussian removal and the render with a smoothed sky.
+The bright spot disappears only in the last crop.}
+\end{figure}
+\textbf{Does a single Gaussian cause the bright spot?}
+In a $24\times24$ patch centered at $(105,351)$, 80 pixels had mean absolute
+RGB error above 50 on the 8-bit scale. We hid each of 2,021 candidate
+background Gaussians individually, selecting centers within their projected
+radius plus 17 pixels of the patch center. The best removal reduced patch
+MAE from 19.64 to 19.60 and left all 80 high-error pixels. Keeping geometry
+fixed and replacing only the sky contribution before compositing with the
+per-channel median of the surrounding $48\times48$ window (patch excluded)
+reduced MAE to 5.74 and the count to zero. This points to the sky layer
+as the main source of the spot in this patch.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.64\linewidth]{signal_sequence.png}
+\caption{Scene 181. Each column shows the same signal in a held-out camera
+frame and its StreetGS rendering. The camera first shows green at frame 124.}
+\end{figure}
+\textbf{Why does the light stay red?}
+StreetGS renders red for five consecutive test frames after the signal
+changes. The fixed-track variant makes the same error. At frame 144 we see
+green alongside residual red. StreetGS treats the lamp as static background,
+so refining vehicle poses cannot model its changing state.
+
+\textbf{Depth breakdown.}
+At LiDAR-supported pixels, StreetGS PSNR averages 35.76~dB below 20~m,
+34.63~dB from 20 to under 50~m and 33.89~dB at 50~m or beyond. We pooled
+squared RGB errors within each scene and camera-depth band, then averaged
+the eight scene scores. The bands sample different surfaces.
 
 \clearpage
+\subsection{What does diffusion improve?}
+Scene 026 in Section~\ref{sec:novel} shows a clear improvement on the road
+at a 3~m shift. Scene 090 offers a more mixed example. At a 2~m shift,
+the two models render the same road marking and passing car differently
+even within a single frame.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{diffusion_details.png}
+\caption{Scene 090, frame 70, 2~m shift. Each pair compares the matched
+StreetCrafter control with diffusion supervision at identical crop locations.
+The yellow lines separate more clearly in the left pair. The hood and grille
+look softer in the right pair.}
+\end{figure}
+
+For the full sequence, FID rises from 78.73 to 81.06. Scene 150 exhibits the
+same trade-off at 2~m (FID rises from 78.70 to 83.01, $+4.31$ points, with
+softening along passing-vehicle edges before improving to 109.06 vs.\ 118.92
+at 3~m). The crops illustrate
+why a clearer lane marking alone cannot establish an improvement across
+the scene. FID summarizes the distribution of frames and cannot attribute
+the change to either region.
+
+The two offsets show why it helps to inspect individual scenes. At 2~m,
+the gains in scenes 006 and 134 account for much of the mean improvement.
+Both paths contain direction reversals. At 3~m, all eight scenes improve,
+including the four without reversals (Section~\ref{sec:reversals}).
+
+\subsection{SplatAD scene 090 numerical failure and recovery}
+The initial SplatAD run on scene 090 completed its 30,000-update budget but
+failed held-out LiDAR evaluation: its last finite logged total loss was 0.02101
+at step 23,400, and the first logged NaN appeared at step 23,450, leaving
+nonfinite Gaussian parameters, LiDAR decoder weights, motion parameters and
+optimizer moments. At held-out frame 4, all 327,680 ray-drop logits were NaN
+(an empty predicted cloud against 152,459 finite target points), which the
+evaluator rejected rather than scoring as zero. Auditing all 103 cached scans
+confirmed finite inputs, and independent reprojection with the official Waymo
+SDK across 169,600 beams (frames 0, 4, 50 and 102) agreed within
+$4.17\times10^{-6}$~m. A separate diagnostic repeat keeping identical inputs,
+seed, hyperparameters and update budget completed without reproducing the
+failure and passed all 25 held-out RGB/LiDAR pairs; its scores are used for
+scene 090 while the original failed checkpoint remains preserved and its
+instrumented training time is excluded from the seven-scene average.
+
+\subsection{Interpreting the comparisons}
+StreetGS uses predicted tracks, SplatAD uses ground-truth cuboids and
+sensor corrections, and EmerNeRF learns motion without those tracks.
+These input differences affect the baseline ranking. The two StreetCrafter
+branches share a checkpoint, which lets us isolate the effect of adding
+diffusion supervision. With one seed per configuration, the intervals in
+Table~\ref{tab:stats} describe variation across scenes only.
+
+\clearpage
+\section{Conclusion}
+Across our three-method baseline benchmark on eight Waymo validation scenes,
+StreetGS delivers the highest mean PSNR (34.793~dB), SSIM (0.9389) and RGB
+rendering speed (53.428~frames/s), while SplatAD narrows the visual gap with a
+slightly lower LPIPS (0.0733) and adds joint LiDAR synthesis. EmerNeRF is
+substantially slower and exhibits dynamic-vehicle smearing in reviewed frames.
+Refining StreetGS vehicle tracks raises moving-vehicle PSNR by 2.16~dB on
+average. We also demonstrated vehicle removal and translation in StreetGS
+and measured the accuracy of SplatAD's LiDAR returns.
+
+We would choose StreetGS for replay along the driven route. For lateral
+shifts, StreetCrafter with diffusion achieves the lowest mean FID of the
+five configurations at both offsets. At 3~m, FID falls by 12.86\% relative
+to its matched control. The same training change costs 0.47~dB on recorded
+views, blurs fine moving-vehicle details on low-occlusion 2~m shifts, and leaves
+3~m warp error higher than standalone StreetGS. Natural next steps are
+restricting diffusion supervision to truly occluded/unseen pixels---preserving
+recorded-route fidelity and moving vehicles---and validating shifted-view
+geometry against a synchronized side camera.
+
 \section{Implementation and reproducibility}
 The repository contains scene configurations, exact split IDs, data adapters,
 Slurm launchers, editing and evaluation scripts. Upstream model architectures,
@@ -762,21 +820,26 @@ LiDAR kernels & \texttt{carlinds/splatad} & \texttt{6e31ad7} \\
 
 Our additions are the matched Waymo adapters and fixed splits, experiment
 controllers, the StreetGS held-out-coloring exclusion, EmerNeRF input matching,
-SplatAD Waymo sensor support, target-only vehicle translation, and exact
+SplatAD Waymo sensor support, target-only vehicle translation, paired
+lane-shift FID/warp evaluation and exact
 KD-tree LiDAR evaluation. Removal reuses StreetGS's existing exclusion mechanism.
 GroundingDINO \cite{groundingdino} and SAM \cite{sam} are reused for sky-mask
-preparation, and COLMAP \cite{colmap} is reused for background SfM geometry.
+preparation, COLMAP \cite{colmap} is reused for background SfM geometry, and
+StreetCrafter's pretrained video diffusion weights
+(\texttt{vista\_condition\_multi\_cameras.safetensors}) are reused frozen
+during novel-view synthesis.
 
 The root README gives setup, data preparation and run commands. Quantitative
 sources are:
 \begin{itemize}
 \item Common RGB: \path{reports/three_method_comparison.json}.
-\item Shifted paths and matched RGB: \path{reports/novel_views.json}.
-\item LiDAR and recovery: \path{reports/splatad_benchmark_recovered_summary.json}.
+\item Shifted paths and matched RGB: \path{reports/novel_views.json} and \path{scripts/evaluate_streetcrafter.py}.
+\item LiDAR results and scene 090 recovery: \path{reports/splatad_benchmark_recovered_summary.json}.
 \item Edit checks: \path{reports/object_editing_validation.json}.
 \item Aggregation and tables: \path{scripts/aggregate_results.py},
 \path{scripts/report_tables.py} and \path{scripts/region_psnr.py}.
-\item Figures: \path{scripts/plot_shift_fid.py}, \path{scripts/plot_per_scene_psnr.py} and \path{scripts/report_figures.py}.
+\item Charts: \path{scripts/plot_shift_fid.py} and \path{scripts/plot_per_scene_psnr.py}.
+\item RGB, editing and LiDAR panels: \path{scripts/report_figures.py}.
 \item Failure analysis: \path{scripts/failure_analysis.py} and \path{scripts/probe_sky.py}.
 \end{itemize}
 Figures use actual saved renders and predicted/target point clouds; the
@@ -789,14 +852,13 @@ selected camera IDs and crop bounds are stated in their captions.
 \begin{tabularx}{\linewidth}{ll>{\raggedright\arraybackslash}X}
 \toprule Name & Student ID & Contribution \\
 \midrule
-Dhana Kresnawijaya & 12312032 & Waymo dataset setup and eight-scene preprocessing; StreetGS baseline training and evaluation; fixed-track ablation, moving-vehicle PSNR and StreetGS failure analysis; object-level vehicle editing (removal and translation); primary report writing, figures and README. \\
+Dhana Kresnawijaya & 12312032 & Waymo dataset setup and eight-scene preprocessing; StreetGS baseline training and evaluation; fixed-track ablation, moving-vehicle PSNR and StreetGS failure analysis; object-level vehicle editing (removal and translation); joint StreetCrafter diffusion-guided novel-view adaptation and evaluation; primary report writing, figures, README and joint final presentation slides. \\
 \addlinespace[4pt]
-Vincent Ma & 12310504 & EmerNeRF comparison pipeline; SplatAD camera--LiDAR pipeline, LiDAR evaluation and scene 090 failure diagnosis/recovery; common three-method RGB evaluation; related work and comparison with published results; statistical analysis, report table/plot scripts and CI tests. \\
+Vincent Ma & 12310504 & EmerNeRF comparison pipeline; SplatAD camera--LiDAR pipeline, LiDAR evaluation and scene 090 failure diagnosis/recovery; common three-method RGB evaluation; joint StreetCrafter diffusion-guided novel-view adaptation and evaluation; related work and comparison with published results; statistical analysis, report table/plot scripts, CI tests and joint final presentation slides. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\clearpage
 \begin{thebibliography}{99}
 \small
 \bibitem{streetgs}
